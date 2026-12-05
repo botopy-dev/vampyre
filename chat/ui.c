@@ -37,7 +37,8 @@
 #define HEADER_H 100
 #define FOOTER_H 84
 #define COL_W 1440
-#define COL_X ((SCREEN_W - COL_W) / 2)
+static int sidebar_shift;
+#define COL_X (((SCREEN_W - COL_W) / 2) + sidebar_shift)
 #define AI_INDENT 84
 #define USER_MAX_W 1000
 #define BUB_PAD_X 28
@@ -108,6 +109,32 @@ static uint32_t pack_rgb(float r, float g, float b) {
     int R = (int)(r + 0.5f), G = (int)(g + 0.5f), B = (int)(b + 0.5f);
     R = R < 0 ? 0 : R > 255 ? 255 : R, G = G < 0 ? 0 : G > 255 ? 255 : G, B = B < 0 ? 0 : B > 255 ? 255 : B;
     return (uint32_t)R << 16 | (uint32_t)G << 8 | (uint32_t)B;
+}
+
+uint32_t ui_color_hsv(float hue, float sat, float value) {
+    while (hue < 0) hue += 360;
+    while (hue >= 360) hue -= 360;
+    sat = sat < 0 ? 0 : sat > 1 ? 1 : sat;
+    value = value < 0 ? 0 : value > 1 ? 1 : value;
+    float c = value * sat, x = c * (1 - fabsf(fmodf(hue / 60, 2) - 1)), m = value - c;
+    float r = 0, g = 0, b = 0;
+    if (hue < 60) r = c, g = x;
+    else if (hue < 120) r = x, g = c;
+    else if (hue < 180) g = c, b = x;
+    else if (hue < 240) g = x, b = c;
+    else if (hue < 300) r = x, b = c;
+    else r = c, b = x;
+    return pack_rgb((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
+void ui_color_to_hsv(uint32_t rgb, float* hue, float* sat, float* value) {
+    float r = (rgb >> 16 & 255) / 255.0f, g = (rgb >> 8 & 255) / 255.0f, b = (rgb & 255) / 255.0f;
+    float hi = fmaxf(r, fmaxf(g, b)), lo = fminf(r, fminf(g, b)), d = hi - lo;
+    *value = hi, *sat = hi > 0 ? d / hi : 0;
+    if (d < 0.00001f) *hue = 0;
+    else if (hi == r) *hue = 60 * fmodf((g - b) / d + 6, 6);
+    else if (hi == g) *hue = 60 * ((b - r) / d + 2);
+    else *hue = 60 * ((r - g) / d + 4);
 }
 
 static uint32_t tc_calc(uint32_t c) {
@@ -564,7 +591,7 @@ typedef struct {
     const uint8_t* bm;
 } Glyph;
 
-static Font font, font_bold, font_italic, font_small, font_big, font_head, mono;
+static Font font, font_bold, font_italic, font_small, font_big, font_head, mono, mono_small, mono_big;
 
 static uint32_t utf8_next(const char** s) {
     const uint8_t* p = (const uint8_t*)*s;
@@ -1163,7 +1190,13 @@ typedef struct {
     int w, h;
     const uint8_t* px;
 } Image;
-static Image logo_s, logo_l;
+static Image logo_s, logo_l, garlic_s, garlic_l, dark_s, dark_l;
+static int dark_brand;
+void ui_set_brand(int darkgarlic) {
+    dark_brand = !!darkgarlic;
+    logo_s = dark_brand && dark_s.px ? dark_s : garlic_s;
+    logo_l = dark_brand && dark_l.px ? dark_l : garlic_l;
+}
 
 static int images_load(const char* path) {
     size_t size;
@@ -1203,7 +1236,8 @@ int ui_init(const char* dir) {
         Font* f;
         const char* name;
     } files[] = {{&font, "font.bin"},           {&font_bold, "font_bold.bin"}, {&font_italic, "font_italic.bin"},
-                 {&font_small, "font_small.bin"}, {&font_big, "font_big.bin"},  {&mono, "mono.bin"}};
+                 {&font_small, "font_small.bin"}, {&font_big, "font_big.bin"},  {&mono, "mono.bin"},
+                 {&mono_small, "mono_small.bin"}, {&mono_big, "mono_big.bin"}};
     char path[256];
     for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
         snprintf(path, sizeof(path), "%s/%s", dir, files[i].name);
@@ -1212,13 +1246,17 @@ int ui_init(const char* dir) {
             return -1;
         }
     }
-    font_bold.next = font_italic.next = font_small.next = font_big.next = mono.next = &font;
+    font_bold.next = font_italic.next = font_small.next = font_big.next = mono.next = mono_small.next = mono_big.next = &font;
     font_head = font_big;   // the headings' copy: without the interface's own characters (UI_VAR, at the end)
     while (font_head.n && font_head.cps[font_head.n - 1] >= UI_VAR) font_head.n--;
     font_head.has_ui = 0;
     font_bold.embolden = font_head.embolden = 1;
     snprintf(path, sizeof(path), "%s/logo.bin", dir);
     if (images_load(path)) say("logo.bin missing");
+    garlic_s = logo_s, garlic_l = logo_l;
+    snprintf(path, sizeof(path), "%s/darkgarlic_logo.bin", dir);
+    if (!images_load(path)) dark_s = logo_s, dark_l = logo_l;
+    ui_set_brand(0);
     make_background();
     return 0;
 }
@@ -1426,8 +1464,8 @@ enum { DECO_NONE, DECO_CODE_TOP, DECO_CODE, DECO_CODE_BOT, DECO_TABLE, DECO_HR }
 typedef struct {
     uint32_t text, strong, italic, code, code_bg, link, head, quote, marker;
 } Palette;
-static const Palette PAL_AI = {C_TEXT, 0xFFFFFF, 0xD2E2F8, 0x9CD6FF, 0x10264D, 0x63BBFF, 0xFFFFFF, 0xA8BAD6, C_ACCENT_HI};
-static const Palette PAL_USER = {0xFFFFFF, 0xFFFFFF, 0xE6F0FF, 0xFFFFFF, 0x0A4AA6, 0xDDEEFF, 0xFFFFFF, 0xDCE9FF, 0xCFE6FF};
+static Palette PAL_AI = {C_TEXT, 0xFFFFFF, 0xD2E2F8, 0x9CD6FF, 0x10264D, 0x63BBFF, 0xFFFFFF, 0xA8BAD6, C_ACCENT_HI};
+static Palette PAL_USER = {0xFFFFFF, 0xFFFFFF, 0xE6F0FF, 0xFFFFFF, 0x0A4AA6, 0xDDEEFF, 0xFFFFFF, 0xDCE9FF, 0xCFE6FF};
 static const Palette PAL_NOTE = {C_TEXT_MUTED, C_TEXT_DIM, C_TEXT_MUTED, C_TEXT_DIM, C_SURFACE, C_TEXT_DIM, C_TEXT_DIM,
                                  C_TEXT_MUTED, C_TEXT_MUTED};
 static const Palette PAL_FIELD = {C_TEXT, C_TEXT, C_TEXT, C_TEXT, 0, C_TEXT, C_TEXT, C_TEXT, C_TEXT};
@@ -1464,13 +1502,21 @@ struct Layout {
     int para_rtl;              // the paragraph being laid out reads right to left
 };
 
-#define TEXT_LINE_H (font.line + 7)
+static const Font* body_font = &font;
+#define TEXT_LINE_H (body_font->line + 7)
 #define QUOTE_INDENT 30
 #define LIST_INDENT 38
 
 static void layout_free(Layout* L) {
     if (!L) return;
     free(L->src), free(L->text), free(L->lines), free(L->runs), free(L);
+}
+void ui_chat_style(int family, int size, uint32_t color) {
+    body_font = family ? (size == 0 ? &mono_small : size == 2 ? &mono_big : &mono)
+                       : size == 0 ? &font_small : size == 2 ? &font_big : &font;
+    PAL_AI.text = color & 0xFFFFFF;
+    PAL_USER.text = color & 0xFFFFFF;
+    for (int i = 0; i < n_msgs; i++) layout_free(msgs[i].lay), msgs[i].lay = NULL;
 }
 
 static void add_run(Layout* L, const Font* f, uint32_t color, int x, int w, const char* s, const char* e, int style) {
@@ -1722,9 +1768,10 @@ static void parse_inline(const char* a, const char* b, int plain) {
 static const Font* style_font(int st, int heading) {
     if (st & ST_CODE) return &mono;
     if (heading) return heading <= 2 ? &font_head : &font_bold;
+    if (body_font == &mono || body_font == &mono_small || body_font == &mono_big) return body_font;
     if (st & ST_BOLD) return &font_bold;
     if (st & ST_ITALIC) return &font_italic;
-    return &font;
+    return body_font;
 }
 
 static uint32_t style_color(const Palette* pal, int st, int heading, int quote) {
@@ -1739,7 +1786,7 @@ static uint32_t style_color(const Palette* pal, int st, int heading, int quote) 
 // Places the pieces in lines from x_first (first line) / x_cont (the others) to `right`. An optional marker
 // (list bullet or number) starts the first line.
 static void flow(Layout* L, int x_first, int x_cont, int right, int heading, int quote, const Run* marker) {
-    const Font* base_font = heading ? style_font(0, heading) : &font;
+    const Font* base_font = heading ? style_font(0, heading) : body_font;
     int lh = heading ? base_font->line + (heading <= 2 ? 14 : 10) : TEXT_LINE_H;
     int base = (lh - base_font->line) / 2 + base_font->ascent;
     int x = x_first, has = 0;
@@ -2032,7 +2079,7 @@ static int draw_btn(int btn, int x, int cy) {
         return d;
     }
     static const char* names[] = {[BTN_L1] = "L1", [BTN_R1] = "R1", [BTN_L2] = "L2", [BTN_R2] = "R2", [BTN_OPTIONS] = "OPTIONS",
-                                  [BTN_R3] = "R3", [BTN_L3] = "L3"};
+                                  [BTN_R3] = "R3", [BTN_L3] = "L3", [BTN_ACTIVITY] = "RIGHT+L3"};
     const char* s = names[btn];
     int w = str_width(&font_small, s) + 20, h = 30;
     int rad[4] = {8, 8, 8, 8};
@@ -2044,11 +2091,11 @@ static int draw_btn(int btn, int x, int cy) {
 }
 
 static int hint_width(const Hint* h) {
-    static const int glyph_w[] = {34, 34, 34, 34, 0, 0, 0, 0, 34, 0, 0, 0, 34};
+    static const int glyph_w[] = {34, 34, 34, 34, 0, 0, 0, 0, 34, 0, 0, 0, 34, 0};
     int g = glyph_w[h->btn];
     if (!g) {
         static const char* names[] = {[BTN_L1] = "L1", [BTN_R1] = "R1", [BTN_L2] = "L2", [BTN_R2] = "R2", [BTN_OPTIONS] = "OPTIONS",
-                                      [BTN_R3] = "R3", [BTN_L3] = "L3"};
+                                      [BTN_R3] = "R3", [BTN_L3] = "L3", [BTN_ACTIVITY] = "RIGHT+L3"};
         g = str_width(&font_small, names[h->btn]) + 20;
     }
     return g + 10 + str_width(&font_small, tr(h->label));
@@ -2103,16 +2150,49 @@ static int chip(int x_right, int cy, const char* text, uint32_t color, uint32_t 
     return x;
 }
 
+static void stat_bar(int x, int y, const char* name, int percent, int used_mb, int total_mb) {
+    char label[96];
+    if (percent < 0) percent = 0;
+    if (percent > 100) percent = 100;
+    snprintf(label, sizeof(label), "%s  %d%%", name, percent);
+    draw_str(&font_small, x, y, label, C_TEXT_DIM);
+    rrect(x, y + 27, 210, 5, 2, 0x1B3156, 255);
+    int fill = 210 * percent / 100;
+    if (fill) rrect(x, y + 27, fill < 5 ? 5 : fill, 5, 2, C_ACCENT_HI, 255);
+    if (total_mb > 0) {
+        snprintf(label, sizeof(label), "%d / %d MiB", used_mb, total_mb);
+        draw_str(&font_small, x + 215, y + 14, label, C_TEXT_MUTED);
+    }
+}
+
 static void draw_header(const ChatView* v) {
     draw_image(&logo_s, 64, (HEADER_H - logo_s.h) / 2 - 2, 255);
     int tx = 64 + (logo_s.w ? logo_s.w + 14 : 0);
-    tx = draw_str(&font_big, tx, (HEADER_H - font_big.line) / 2, "Garlic", 0xFFFFFF);
-    draw_str(&font_big, tx + font_big.space, (HEADER_H - font_big.line) / 2, "LLM", C_ACCENT_HI);
+    tx = draw_str(&font_big, tx, (HEADER_H - font_big.line) / 2, dark_brand ? "DarkGarlic" : "Garlic", 0xFFFFFF);
+    if (!dark_brand) draw_str(&font_big, tx + font_big.space, (HEADER_H - font_big.line) / 2, "LLM", C_ACCENT_HI);
+    if (v->show_stats) {
+        int ram = v->ram_total_mb > 0 ? (v->ram_total_mb - v->ram_free_mb) * 100 / v->ram_total_mb : 0;
+        int vram = v->vram_total_mb > 0 ? v->vram_used_mb * 100 / v->vram_total_mb : 0;
+        ram = ram < 0 ? 0 : ram > 100 ? 100 : ram;
+        vram = vram < 0 ? 0 : vram > 100 ? 100 : vram;
+        int sx = tx + 20;
+        stat_bar(sx, 8, "RAM pool", ram, 0, 0);
+        stat_bar(sx, 54, "App CPU", v->cpu_pct, 0, 0);
+        stat_bar(sx + 245, 8, "VRAM reserved", vram, 0, 0);
+        char stats[96];
+        snprintf(stats, sizeof(stats), "%d / %d MiB", v->vram_used_mb, v->vram_total_mb);
+        draw_str(&font_small, sx + 245, 39, stats, C_TEXT_MUTED);
+    }
     int cy = HEADER_H / 2, x = SCREEN_W - 64;
     char a[24], b[24], ctx[96];
     fmt_k(a, v->pos), fmt_k(b, v->max_seq);
     snprintf(ctx, sizeof(ctx), "%s  %s / %s", tr(S_CONTEXT), a, b);
     int frac = v->max_seq ? (int)(1000.0 * v->pos / v->max_seq) : 0;
+    const char* api_state = v->api ? "On" : "Off";
+    int api_w = str_width(&font_small, api_state);
+    circle(x - api_w - 14, cy, 5, 0, v->api ? C_GREEN : C_RED, 255);
+    draw_str(&font_small, x - api_w, cy - font_small.line / 2, api_state, v->api ? C_GREEN : C_RED);
+    x -= api_w + 32;
     x = chip(x, cy, ctx, C_TEXT_DIM, 0, 0, frac) - 14;
     float pulse = v->generating || v->reading ? 0.55f + 0.45f * sinf((float)v->time * 6.0f) : 1.0f;
     x = chip(x, cy, v->model ? v->model : "", 0xFFFFFF, v->generating || v->reading ? C_ACCENT_HI : C_GREEN, pulse, -1) - 14;
@@ -2121,8 +2201,6 @@ static void draw_header(const ChatView* v) {
         snprintf(t, sizeof(t), "%s · %d", tr(S_THINK_CHIP), v->think_cap);
         x = chip(x, cy, t, C_ACCENT_HI, C_ACCENT_HI, 1.0f, -1) - 14;
     }
-    if (v->api)   // the API is on: where it listens (the dot pulses while it answers a request)
-        x = chip(x, cy, v->api, 0xFFFFFF, v->api_busy ? C_ACCENT_HI : C_GREEN, v->api_busy ? pulse : 1.0f, -1) - 14;
     if (v->generating && v->tok_per_s > 0) {
         char s[48];
         snprintf(s, sizeof(s), "%.1f tok/s", v->tok_per_s);
@@ -2139,72 +2217,58 @@ static const Palette* msg_palette(int who) { return who == MSG_USER ? &PAL_USER 
 
 // ---- thinking: the reasoning's last lines while the model thinks; then a short line over the answer ----------------
 
-#define THINK_LINES 4
-#define THINK_HEAD_H 50
-#define THINK_PAD 16
-#define THINK_TAIL 900   // bytes of the reasoning laid out (from the start of a line): its last lines are shown
-
-static int think_panel_h(void) { return THINK_HEAD_H + 2 * THINK_PAD + THINK_LINES * TEXT_LINE_H; }
 static int think_label_h(void) { return font_small.line + 14; }
 
-static void draw_thinking(const ChatView* v, int x, int y, int w) {
+// Reasoning shares the conversation layout and its scrollbar; no nested scrolling panel.
+static Layout* thinking_layout(const ChatView* v, int w) {
     static Layout* lay;
-    static char tail[THINK_TAIL + 3200];
-    int cy = y + 24;   // level with the logo next to the reply
-    int r = lang_rtl(ui_lang);   // (right to left: the label on the right, the counts on the left)
-    float a = 0.5f + 0.5f * sinf((float)v->time * 6.0f);
-    const char* label = tr(S_THINKING);
-    circle(r ? x + w - 8 : x + 8, cy, 7, 0, C_ACCENT_HI, (int)(110 + 145 * a));
-    draw_str(&font, r ? x + w - 28 - str_width(&font, label) : x + 28, cy - font.line / 2, label, C_ACCENT_HI);
-    char s[64];
-    snprintf(s, sizeof(s), "%d / %d  ·  %d s", v->think_n, v->think_cap, (int)v->think_s);
-    draw_str(&font_small, r ? x : x + w - str_width(&font_small, s), cy - font_small.line / 2, s, C_TEXT_MUTED);
-    int by = y + THINK_HEAD_H - 4, n = v->think_n < v->think_cap ? v->think_n : v->think_cap;
-    rrect(x, by, w, 4, 2, 0x1B3156, 255);
-    int fw = v->think_cap > 0 ? (int)((long long)w * n / v->think_cap) : 0;
-    if (fw > 0) rrect(r ? x + w - (fw < 4 ? 4 : fw) : x, by, fw < 4 ? 4 : fw, 4, 2, C_ACCENT_HI, 255);
-    int py = y + THINK_HEAD_H + 8, ph = 2 * THINK_PAD + THINK_LINES * TEXT_LINE_H - 8;
-    rrect(x, py, w, ph, 18, C_SURFACE, 210);
-    rrect_line(x, py, w, ph, 18, 1, C_LINE, 255);
-    rrect(x + 14, py + 14, 4, ph - 28, 2, C_ACCENT, 170);
-    const char* t = v->think_text;
-    size_t len = v->think_len;
-    if (!t || !len) return;
-    size_t from = 0;   // the start of the line THINK_TAIL bytes from the end (or of a character, in a very long one)
-    if (len > THINK_TAIL) {
-        from = len - THINK_TAIL;
-        while (from > 0 && t[from - 1] != '\n' && len - from < sizeof(tail) - 8) from--;
-        if (from > 0 && t[from - 1] != '\n') {
-            from = len - THINK_TAIL;
-            while (from < len && ((uint8_t)t[from] & 0xC0) == 0x80) from++;
-        }
+    const char* text = v->think_text ? v->think_text : "";
+    return layout_get(&lay, text, v->think_text ? v->think_len : 0, w, &PAL_AI, 1);
+}
+
+static int thinking_height(const ChatView* v, int w) {
+    return 56 + (v->activity_open ? thinking_layout(v, w)->height + 12 : 0);
+}
+
+static void draw_busy_dots(int x, int cy, double time, int gap, int radius) {
+    for (int k = 0; k < 3; k++) {
+        float phase = (float)time * 5.0f - k * 0.8f;
+        float pulse = 0.5f + 0.5f * sinf(phase);
+        circle(x + k * gap, cy - (int)(4 * pulse), radius, 0, C_ACCENT_HI,
+               (int)(90 + 165 * pulse));
     }
-    int fences = 0;   // inside a code block there: open one, so that code stays code
-    for (size_t i = 0; i + 2 < from; i++)
-        if (t[i] == '`' && t[i + 1] == '`' && t[i + 2] == '`') fences++, i += 2;
-    size_t k = 0;
-    if (fences & 1) memcpy(tail, "```\n", 4), k = 4;
-    memcpy(tail + k, t + from, len - from);
-    k += len - from;
-    tail[k] = 0;   // (layout_build reads up to the NUL; the buffer may still hold the end of a longer, earlier text)
-    int tx = x + 34, tw = w - 34 - THINK_PAD;
-    Layout* L = layout_get(&lay, tail, k, tw, &PAL_NOTE, 0);
+}
+
+static void draw_thinking(const ChatView* v, int x, int y, int w) {
+    const char* text = v->think_text;
+    size_t len = text ? v->think_len : 0, start = len;
+    while (len && (text[len - 1] == '\n' || text[len - 1] == '\r' || text[len - 1] == ' ')) len--;
+    start = len;
+    while (start && text[start - 1] != '\n') start--;
+    char latest[512];
+    size_t n = len - start;
+    if (n >= sizeof(latest)) {
+        n = sizeof(latest) - 1;
+        while (n && ((unsigned char)text[start + n] & 0xC0) == 0x80) n--;
+    }
+    if (n) memcpy(latest, text + start, n);
+    latest[n] = 0;
     int cx0 = clip_x0, cy0 = clip_y0, cx1 = clip_x1, cy1 = clip_y1;
-    int top = py + 10, bottom = py + ph - 10;
-    // the top rows of the text fade into the panel (the line half shown there): the bare panel is kept first
-    enum { FADE = 46 };
-    static uint32_t band[FADE * SCREEN_W];
-    int fx0 = tx - 4 > cx0 ? tx - 4 : cx0, fx1 = x + w - 4 < cx1 ? x + w - 4 : cx1;
-    for (int r = 0; r < FADE && fx1 > fx0; r++)
-        if (top + r >= cy0 && top + r < cy1) memcpy(band + r * SCREEN_W, back + (top + r) * SCREEN_W + fx0, (fx1 - fx0) * 4u);
-    set_clip(cx0, top > cy0 ? top : cy0, cx1, bottom < cy1 ? bottom : cy1);
-    draw_layout(L, tx, py + ph - THINK_PAD + 4 - L->height);
+    circle(x + 6, y + 22, 5, 0, C_ACCENT_HI, 220);
+    int dots_x = draw_str(&font, x + 22, y + 4, "Thinking", C_TEXT_DIM) + 12;
+    draw_busy_dots(dots_x, y + 22, v->time, 16, 5);
+    int tx = dots_x + 62;
+    set_clip(tx, cy0, x + w - 48 < cx1 ? x + w - 48 : cx1, cy1);
+    draw_str(&font, tx, y + 4, latest, C_TEXT_DIM);
     set_clip(cx0, cy0, cx1, cy1);
-    for (int r = 0; r < FADE && fx1 > fx0; r++) {
-        if (top + r < cy0 || top + r >= cy1) continue;
-        uint32_t a = 255 - 255u * r / FADE, *d = back + (top + r) * SCREEN_W + fx0;
-        const uint32_t* b0 = band + r * SCREEN_W;
-        for (int i = 0; i < fx1 - fx0; i++) blend(d + i, b0[i] & 0xFFFFFF, a);
+    int ax = x + w - 18, ay = y + 22;
+    if (v->activity_open) {
+        line(ax - 6, ay + 3, ax, ay - 3, 2, C_TEXT_DIM, 255);
+        line(ax, ay - 3, ax + 6, ay + 3, 2, C_TEXT_DIM, 255);
+        draw_layout(thinking_layout(v, w), x, y + 56);
+    } else {
+        line(ax - 6, ay - 3, ax, ay + 3, 2, C_TEXT_DIM, 255);
+        line(ax, ay + 3, ax + 6, ay - 3, 2, C_TEXT_DIM, 255);
     }
 }
 
@@ -2222,20 +2286,19 @@ static int msg_height(Msg* m, int typing) {
     if (m->who == MSG_USER) return L->height + 2 * BUB_PAD_Y;
     if (m->who == MSG_NOTE) return L->height + 8;
     int h = L->height + (m->think_n ? think_label_h() : 0);
-    if (typing && h < 56) h = 56;
+    if (typing) h += 28;   // room if the three-dot indicator wraps after a full line
     return h < 56 ? 56 : h;
 }
 
 static void draw_empty(const ChatView* v) {
-    int cx = SCREEN_W / 2, y = 250;
+    int cx = COL_X + COL_W / 2, y = 250;
     circle(cx, y + logo_l.h / 2, 120, 0, C_ACCENT, 34);
     circle(cx, y + logo_l.h / 2, 92, 0, C_ACCENT_HI, 26);
     draw_image(&logo_l, cx - logo_l.w / 2, y, 255);
     y += logo_l.h + 26;
-    int w1 = str_width(&font_big, "Garlic"), w2 = str_width(&font_big, "LLM");
-    int x = cx - (w1 + font_big.space + w2) / 2;
-    x = draw_str(&font_big, x, y, "Garlic", 0xFFFFFF);
-    draw_str(&font_big, x + font_big.space, y, "LLM", C_ACCENT_HI);
+    const char* title = dark_brand ? "DarkGarlic" : "Garlic LLM";
+    int x = cx - str_width(&font_big, title) / 2;
+    draw_str(&font_big, x, y, title, 0xFFFFFF);
     y += font_big.line + 14;
     char line_[160];
     snprintf(line_, sizeof(line_), tr(S_TAGLINE), v->model ? v->model : "");
@@ -2258,6 +2321,32 @@ static void draw_empty(const ChatView* v) {
     }
 }
 
+static void draw_sidebar(const ChatView* v) {
+    if (!v->sidebar_visible) return;
+    const int x = 18, y0 = HEADER_H + 18, w = 350, bottom = SCREEN_H - FOOTER_H - 18;
+    rrect(x, y0, w, bottom - y0, 20, C_PANEL, 245);
+    rrect_line(x, y0, w, bottom - y0, 20, 1, C_LINE, 255);
+    draw_str(&font, x + 20, y0 + 17, "Workspace", C_TEXT);
+    int y = y0 + 64, section = 0;
+    for (int i = 0; i < v->sidebar_count && y + 43 < bottom; i++) {
+        int kind = v->sidebar_types[i];
+        if ((kind == 3 && section != 3) || (kind == 4 && section != 4)) {
+            section = kind;
+            draw_str(&font_small, x + 22, y + 4, kind == 3 ? "PROJECTS" : "RECENT CHATS", C_TEXT_MUTED);
+            y += 39;
+        }
+        if (v->sidebar_selected == i) rrect(x + 11, y, w - 22, 43, 11, C_SURFACE, 255);
+        if (v->sidebar_focus && v->sidebar_selected == i) rrect_line(x + 11, y, w - 22, 43, 11, 2, C_ACCENT_HI, 255);
+        int cx0 = clip_x0, cy0 = clip_y0, cx1 = clip_x1, cy1 = clip_y1;
+        set_clip(x + 22, y + 2, x + w - 18, y + 43);
+        draw_str(&font_small, x + 22, y + (43 - font_small.line) / 2, v->sidebar_labels[i],
+                 v->sidebar_selected == i ? C_TEXT : C_TEXT_DIM);
+        set_clip(cx0, cy0, cx1, cy1);
+        y += 47;
+    }
+    if (v->sidebar_focus) draw_str(&font_small, x + 22, bottom - 39, "Up/Down select  Â·  X open  Â·  Right chat", C_TEXT_MUTED);
+}
+
 void draw_toast(const char* text, float alpha, int y) {
     if (!text || alpha <= 0) return;
     if (y <= 0) y = SCREEN_H - FOOTER_H - 36;
@@ -2270,20 +2359,24 @@ void draw_toast(const char* text, float alpha, int y) {
 }
 
 void draw_chat(ChatView* v) {
+    sidebar_shift = v->sidebar_visible ? 154 : 0;
     draw_background();
     const int top = HEADER_H, bottom = SCREEN_H - FOOTER_H;
     const int area_top = top + 28, area_bottom = bottom - 24;
     if (!n_msgs) {
         draw_empty(v);
     } else {
+        const int rows = v->activity_open ? v->activity_count : 1;
+        const int activity_h = v->activity_count ? (v->activity_open ? 64 + rows * 38 : 52) : 0;
         int typing_last = v->generating || v->reading;
         int total = 0;
         static int heights[MAX_MSGS];
         for (int i = 0; i < n_msgs; i++) {
             heights[i] = msg_height(&msgs[i], typing_last && i == n_msgs - 1);
-            if (v->thinking && i == n_msgs - 1 && msgs[i].who == MSG_AI) heights[i] = think_panel_h();
+            if (v->thinking && i == n_msgs - 1 && msgs[i].who == MSG_AI) heights[i] = thinking_height(v, COL_W - AI_INDENT);
             total += heights[i] + (i ? MSG_GAP : 0);
         }
+        if (activity_h) total += MSG_GAP + activity_h;
         int view = area_bottom - area_top, max_scroll = total > view ? total - view : 0;
         if (v->scroll > max_scroll) v->scroll = max_scroll;
         if (v->scroll < 0) v->scroll = 0;
@@ -2320,21 +2413,45 @@ void draw_chat(ChatView* v) {
                     draw_layout(L, tx, ty);
                     if (typing_last && i == n_msgs - 1) {
                         if (!L->n_lines || !L->n_runs) {   // nothing written yet: three bouncing dots
-                            for (int k = 0; k < 3; k++) {
-                                float ph = (float)v->time * 5.0f - k * 0.7f;
-                                float a = 0.35f + 0.65f * (0.5f + 0.5f * sinf(ph));
-                                circle(tx + 10 + k * 26, ty + 24 - 5 * (0.5f + 0.5f * sinf(ph)), 7, 0, C_ACCENT_HI, (int)(255 * a));
-                            }
+                            draw_busy_dots(tx + 12, ty + 24, v->time, 24, 7);
                         } else {
                             int ex, ey, eh, er;
                             layout_end(L, &ex, &ey, &eh, &er);
-                            float a = 0.5f + 0.5f * sinf((float)v->time * 7.0f);
-                            circle(tx + ex + (er ? -14 : 14), ty + ey + eh / 2, 7, 0, C_ACCENT_HI, (int)(90 + 165 * a));
+                            int dx = tx + ex + (er ? -62 : 16), cy = ty + ey + eh / 2;
+                            if (dx < tx || dx + 60 > tx + COL_W - AI_INDENT) {
+                                dx = tx + 12, cy = ty + L->height + 14;
+                            }
+                            draw_busy_dots(dx, cy, v->time, 24, 7);
                         }
                     }
                 }
             }
             y += h + MSG_GAP;
+        }
+        if (activity_h && y + activity_h >= top && y <= bottom) {
+            const int x = COL_X + AI_INDENT, w = COL_W - AI_INDENT;
+            draw_str(&font_small, x + 18, y + 14, v->activity_open ? "Activity  (RIGHT + L3 to close)" : "Activity", C_ACCENT_HI);
+            int active_x, active_y;
+            if (v->activity_open) {
+                for (int i = 0; i < rows; i++)
+                    draw_str(&font_small, x + 24, y + 50 + i * 38,
+                             v->activity_lines[v->activity_count - rows + i], C_TEXT);
+                active_x = x + 24;
+                active_y = y + 50 + (rows - 1) * 38;
+            } else {
+                int tx = x + 160;
+                set_clip(tx, y + 4, x + w - 86, y + activity_h - 4);
+                draw_str(&font_small, tx, y + 14, v->activity_lines[v->activity_count - 1], C_TEXT);
+                set_clip(0, top + 1, SCREEN_W, bottom);
+                active_x = tx;
+                active_y = y + 14;
+            }
+            if (v->activity_busy) {
+                const char* latest = v->activity_lines[v->activity_count - 1];
+                int dx = active_x + str_width(&font_small, latest) + 18;
+                if (dx + 48 > x + w - 12) dx = x + w - 66;
+                draw_busy_dots(dx, active_y + font_small.line / 2, v->time, 19, 5);
+            }
         }
         no_clip();
         fade_rows(top + 1, top + 30, 0, 255);
@@ -2348,12 +2465,23 @@ void draw_chat(ChatView* v) {
             rrect(x, ty, 6, th, 3, C_ACCENT_HI, 200);
         }
     }
+    draw_sidebar(v);
     draw_header(v);
-    Hint h[8];
+    if (v->sidebar_focus) {
+        Hint nav[] = {{BTN_UPDOWN, S_SCROLL}, {BTN_CROSS, S_SET_OPEN}, {BTN_CIRCLE, S_SET_BACK},
+                      {BTN_L3, S_SIDEBAR}};
+        draw_footer(nav, 4, NULL);
+        draw_toast(v->toast, v->toast_alpha, 0);
+        return;
+    }
+    Hint h[12];
     int n = 0;
     if (v->generating) h[n++] = (Hint){BTN_CIRCLE, S_STOP};
     else h[n++] = (Hint){BTN_CROSS, S_WRITE}, h[n++] = (Hint){BTN_SQUARE, S_TALK_HOLD};
+    if (v->schedule_interval && !v->generating) h[n++] = (Hint){BTN_CIRCLE, S_STOP};
     h[n++] = (Hint){BTN_TRIANGLE, S_NEW_CHAT};
+    h[n++] = (Hint){BTN_L3, S_SIDEBAR};
+    h[n++] = (Hint){BTN_ACTIVITY, S_ACTIVITY};
     if (n_msgs) h[n++] = (Hint){BTN_UPDOWN, S_SCROLL};
     if (!v->generating) h[n++] = (Hint){BTN_L1, S_VOICE_MODE};
     if (v->can_run && !v->generating) h[n++] = (Hint){BTN_R1, S_PY_RUN};
@@ -2389,10 +2517,8 @@ static void brand_block(int y) {
     circle(cx, y + logo_l.h / 2, 98, 0, C_ACCENT_HI, 22);
     draw_image(&logo_l, cx - logo_l.w / 2, y, 255);
     y += logo_l.h + 28;
-    int w1 = str_width(&font_big, "Garlic"), w2 = str_width(&font_big, "LLM");
-    int x = cx - (w1 + font_big.space + w2) / 2;
-    x = draw_str(&font_big, x, y, "Garlic", 0xFFFFFF);
-    draw_str(&font_big, x + font_big.space, y, "LLM", C_ACCENT_HI);
+    const char* title = dark_brand ? "DarkGarlic" : "Garlic LLM";
+    draw_center(&font_big, cx, y, title, 0xFFFFFF);
 }
 
 void draw_loading(float frac, const char* what) {

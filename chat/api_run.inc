@@ -308,8 +308,7 @@ static int api_turn(int n, int think, const ChatRequest* cr, Sb* forced, int* he
 }
 
 static int api_can_snap(void) {
-    uint64_t need = engine_state_size(&eng);
-    return eng.qwen35 && eng.asr.ws_end && eng.asr.ws_end - eng.asr.ws_begin >= need;
+    return eng.qwen35 && engine_state_buffer(&eng) != 0;
 }
 
 // Reads ids[from, to) of the prompt in pieces of API_CHUNK, the last one drawing next_token at temperature temp.
@@ -325,7 +324,7 @@ static int api_read(int fd, int from, int to, float temp) {
 
 // The state after ids[0, head) saved for the next request.
 static void api_snap_save(int head) {
-    if (engine_state_copy(&eng, eng.asr.ws_begin, 1)) {
+    if (engine_state_copy(&eng, engine_state_buffer(&eng), 1)) {
         api_snap_n = 0;
         return;
     }
@@ -338,7 +337,7 @@ static int api_read_prompt(int fd, int n, int head, int tool_turn, float temp, i
     int same = 0;
     while (same < api_snap_n && same < head && api_ids[same] == api_snap_ids[same]) same++;
     *cached = 0;
-    if (api_snap_n > 0 && same == api_snap_n && api_can_snap() && engine_state_copy(&eng, eng.asr.ws_begin, 0) == 0) {
+    if (api_snap_n > 0 && same == api_snap_n && api_can_snap() && engine_state_copy(&eng, engine_state_buffer(&eng), 0) == 0) {
         *cached = api_snap_n;
     } else {
         api_snap_n = 0;
@@ -410,6 +409,35 @@ static void api_too_long(int fd, const JNode* pool, const ChatRequest* cr, int p
     api_error(fd, "HTTP/1.1 400 Bad Request", msg, "invalid_request_error", "context_length_exceeded");
 }
 
+// (DarkGarlic) What this request says, for the chat screen: its last message, the user's prompt or, in an agent's
+// loop, the result of its tool call. Copied before the request's pool is freed; api_chat_begin shows it.
+static void api_capture_input(const JNode* pool, const ChatRequest* cr) {
+    api_in_text[0] = 0;
+    api_in_tool = 0;
+    int last = -1;
+    for (int m = pool[cr->messages].first; m >= 0; m = pool[m].next) last = m;
+    if (last < 0) return;
+    Sb c;
+    sb_init(&c);
+    char role[16] = "user";
+    if (api_message(pool, last, role, sizeof(role), &c) == 0) {
+        api_role(role);
+        api_trim(&c);
+        int results = c.n >= 31 && !strncmp(c.p, "<tool_response>", 15) && !strcmp(c.p + c.n - 16, "</tool_response>");
+        if (api_role_is(role, "tool") || results) api_in_tool = 1;
+        else if (!api_role_is(role, "user")) {   // (an assistant or system message last: nothing to show)
+            sb_free(&c);
+            return;
+        }
+        size_t n = c.n < sizeof(api_in_text) - 8 ? c.n : sizeof(api_in_text) - 8;
+        while (n && n < c.n && ((unsigned char)c.p[n] & 0xC0) == 0x80) n--;   // (do not cut a UTF-8 character)
+        memcpy(api_in_text, c.p, n);
+        if (n < c.n) memcpy(api_in_text + n, "...", 3), n += 3;
+        api_in_text[n] = 0;
+    }
+    sb_free(&c);
+}
+
 static int api_is_blank(const uint8_t* p, int n) {
     for (int i = 0; i < n; i++)
         if (p[i] != '\n' && p[i] != '\r' && p[i] != ' ') return 0;
@@ -471,6 +499,7 @@ static void api_job(ApiJob* job) {
         free(pool);
         return;
     }
+    api_capture_input(pool, &cr);
     free(pool);   // (the prompt is written: the request's pool is not needed while the model answers)
     pool = NULL;
     // the model answers this request: the conversation on screen starts again from nothing (a request refused
@@ -569,6 +598,7 @@ static void api_job(ApiJob* job) {
             } else {
                 int nb = tok_piece(&tok, t, &bytes);
                 think_n++;
+                if (think_n == 1) activity_add("Thinking through the request");
                 if (nb > 0) {
                     sb_add(&rtext, (const char*)bytes, nb);
                     sb_add(&rpend, (const char*)bytes, nb);
@@ -598,6 +628,7 @@ static void api_job(ApiJob* job) {
                 const char* call = strstr(pend.p, "<tool_call>");
                 if (call) {   // the text before the call goes out (without the blank line); the call is read at the end
                     size_t before_call = api_trim_end(pend.p, (size_t)(call - pend.p));
+                    api_chat_output(pend.p, (int)api_utf8_whole((const uint8_t*)pend.p, before_call));
                     if (streamed && api_stream_piece(fd, id, model, created, &pend, before_call, 0)) client_gone = 1;
                     pend.n = 0;
                     in_call = 1;
@@ -607,6 +638,7 @@ static void api_job(ApiJob* job) {
                 // with tools, spaces and line breaks at the end wait for what comes next: before a call they are left
                 // out, as from the content of a whole reply
                 size_t safe = has_tools ? api_trim_end(pend.p, api_tool_prefix(pend.p, pend.n)) : pend.n;
+                api_chat_output(pend.p, (int)api_utf8_whole((const uint8_t*)pend.p, safe));
                 if (api_stream_piece(fd, id, model, created, &pend, safe, 0)) client_gone = 1;
             }
             if (produced == cr.max_tokens) break;
@@ -663,6 +695,14 @@ static void api_job(ApiJob* job) {
         for (int i = 0; i < n_calls; i++) snprintf(calls[i].id, sizeof(calls[i].id), "call_%s_%d", id + 9, i + 1);
     }
     if (n_calls > 0) finish = "tool_calls";
+    if (n_calls > 0) {
+        const char* name = calls[0].name;
+        if (!strcmp(name, "list_files") || !strcmp(name, "list_dir")) activity_add("Checking project files");
+        else if (!strcmp(name, "read_file")) activity_add("Reading a project file");
+        else if (!strcmp(name, "write_file") || !strcmp(name, "edit_file")) activity_add("Preparing a file change");
+        else if (!strcmp(name, "run_command")) activity_add("Preparing a PC command");
+        else activity_add("Using a connected tool");
+    } else activity_add(error ? "The response failed" : "Response complete");
     double dt = now() - t0;
     if (think)
         say("api: reasoning %d tokens%s", think_n, cut ? " (cut: closing sentence fed)" : in_think ? " (unfinished)" : "");
@@ -678,6 +718,8 @@ static void api_job(ApiJob* job) {
                 size_t from = call ? (size_t)(call - text.p) : text.n;
                 sb_add(&pend, text.p + from, text.n - from);
             }
+            if (!n_calls && !in_call && pend.n)
+                api_chat_output(pend.p, (int)api_utf8_whole((const uint8_t*)pend.p, pend.n));
             if (!n_calls && api_stream_piece(fd, id, model, created, &pend, pend.n, 0)) client_gone = 1;
             for (int i = 0; i < n_calls && !client_gone; i++) {
                 Sb ev;
@@ -719,6 +761,7 @@ static void api_job(ApiJob* job) {
         // so the JSON stays valid UTF-8; the reasoning's last line break goes too
         const Sb* answer = n_calls ? &before : &text;
         size_t tn = answer->p ? api_utf8_whole((const uint8_t*)answer->p, answer->n) : 0;
+        api_chat_output(answer->p, (int)tn);
         size_t rn = rtext.p ? api_utf8_whole((const uint8_t*)rtext.p, rtext.n) : 0;
         while (rn && (rtext.p[rn - 1] == '\n' || rtext.p[rn - 1] == ' ')) rn--;
         api_json_completion(&body, id, model, created, rtext.p ? rtext.p : "", rn, answer->p ? answer->p : "", tn,

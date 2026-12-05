@@ -18,8 +18,8 @@ TOOLCHAIN = Path(os.environ.get("GARLIC_TOOLCHAIN") or ROOT / "toolchain")
 OO = TOOLCHAIN / "OpenOrbis" / "PS4Toolchain"
 WIN = os.name == "nt"
 EXE = ".exe" if WIN else ""                       # the tools' names on Windows and on Linux
-ZIG = TOOLCHAIN / "zig" / f"zig{EXE}"
-DOTNET = TOOLCHAIN / "dotnet" / "dotnet.exe"      # Windows only: PkgTool.Core.dll runs on it there
+ZIG = TOOLCHAIN / "zig-x86_64-windows-0.14.1" / f"zig{EXE}"
+DOTNET = Path(r"C:\Program Files\dotnet\dotnet.exe") if WIN else TOOLCHAIN / "dotnet" / "dotnet.exe"
 BIN = OO / ("bin/windows" if WIN else "bin/linux")
 BUILD = ROOT / "build"
 PKGDIR = BUILD / "pkg"

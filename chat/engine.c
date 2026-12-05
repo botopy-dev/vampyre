@@ -1165,6 +1165,21 @@ uint64_t engine_state_size(const Engine* e) {
     return n;
 }
 
+uint64_t engine_state_buffer(const Engine* e) {
+    uint64_t need = engine_state_size(e);
+    if (e->asr.ws_end && e->asr.ws_end - e->asr.ws_begin >= need) return e->asr.ws_begin;
+    return e->state_buf_size >= need ? e->state_buf : 0;
+}
+
+void engine_reserve_state_buffer(Engine* e) {
+    if (!e->qwen35 || engine_state_buffer(e)) return;
+    uint64_t need = (engine_state_size(e) + 255) & ~255ull;
+    // Leave 64 MiB in the already reserved Garlic block for later optional allocations.
+    if (!need || e->mem_size - e->next < need + (64ull << 20)) return;
+    e->state_buf = gpu_alloc(e, need);
+    if (e->state_buf) e->state_buf_size = need;
+}
+
 int engine_state_copy(Engine* e, uint64_t buf, int save) {
     if (!e->qwen35 || !e->k_copy) return -1;
     begin(e);

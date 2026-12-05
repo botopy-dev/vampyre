@@ -14,9 +14,11 @@
 
 static int set_lang = -1;          // the interface's language (LANG_*), -1: the console's
 static int set_asr = -1;           // the dictation's (ASR_CHOICES), -1: the interface's
-static int set_theme;              // THEMES
+static int set_theme = 14;         // Carbon: DarkGarlic's dark and red default (user selection persists)
 static int32_t set_custom_rgb = -1;   // the Custom theme: its colour (-1: not made yet), saturation %, black
 static int set_custom_sat = 100, set_custom_dark;
+static int set_font_family, set_font_size = 1;
+static uint32_t set_font_color = 0xE8EFFA;
 static int asr_started;            // the dictation's language when the app started (OrbisSystemParamLanguage)
 static int set_exit;               // OPTIONS on a page: every page closes
 
@@ -82,8 +84,9 @@ static void write_file(const char* path, const char* s, size_t n) {
 
 static void settings_save(void) {
     char s[256];
-    int n = snprintf(s, sizeof(s), "lang %d\nasr %d\ntheme %d\ncustom %d %d %d\nprompt %d\nthink %d\n", set_lang, set_asr,
-                     set_theme, (int)set_custom_rgb, set_custom_sat, set_custom_dark, set_prompt, set_think);
+    int n = snprintf(s, sizeof(s), "lang %d\nasr %d\ntheme %d\ncustom %d %d %d\nprompt %d\nthink %d\nstats %d\nfont %d %d %u\n", set_lang, set_asr,
+                     set_theme, (int)set_custom_rgb, set_custom_sat, set_custom_dark, set_prompt, set_think,
+                     set_stats, set_font_family, set_font_size, (unsigned)set_font_color);
     write_file(SETTINGS_FILE, s, (size_t)n);
 }
 
@@ -108,6 +111,12 @@ static void settings_load(void) {
                     set_custom_dark = c != 0;
                 } else if (sscanf(l, "prompt %d", &a) == 1) set_prompt = a >= 0 && a <= 2 ? a : 0;
                 else if (sscanf(l, "think %d", &a) == 1) set_think = a >= 0 && a <= 2 ? a : 1;
+                else if (sscanf(l, "stats %d", &a) == 1) set_stats = !!a;
+                else if (sscanf(l, "font %d %d %d", &a, &b, &c) == 3) {
+                    set_font_family = a >= 0 && a <= 1 ? a : 0;
+                    set_font_size = b >= 0 && b <= 2 ? b : 1;
+                    set_font_color = c >= 0 && c <= 0xFFFFFF ? (uint32_t)c : 0xE8EFFA;
+                }
                 l = strchr(l, '\n');
                 if (l) l++;
             }
@@ -134,7 +143,7 @@ static void ui_json_update(void) {
     uint32_t rgb[24];
     int n = ui_theme_palette(names, rgb, 24);
     char key[8], s[1536];
-    int k = snprintf(s, sizeof(s), "{\"app\":\"Garlic LLM\",\"version\":\"%s\",\"key\":%s,\"lang\":\"%s\",\"theme\":\"%s\","
+    int k = snprintf(s, sizeof(s), "{\"app\":\"DarkGarlic LLM\",\"version\":\"%s\",\"key\":%s,\"lang\":\"%s\",\"theme\":\"%s\"," 
                      "\"colors\":{", GARLIC_VERSION, api_key(key, sizeof(key)) ? "true" : "false", lang_codes[ui_lang],
                      THEMES[set_theme].id);
     for (int i = 0; i < n && k < (int)sizeof(s) - 40; i++)
@@ -293,7 +302,7 @@ static void asr_lang_menu(void) {
     if (asr_lang_code() != asr_started) toast(S_LANG_NEXT_START);
 }
 
-static int app_rows(SetRow* rows, char* lv, char* av, size_t n) {
+static int app_rows(SetRow* rows, char* lv, char* av, char* fc, size_t n) {
     if (set_lang < 0) snprintf(lv, n, tr(S_LANG_AUTO), LANG_NAMES[lang_from_system(sys_lang)]);
     else snprintf(lv, n, "%s", LANG_NAMES[set_lang]);
     if (set_asr >= 0) snprintf(av, n, "%s", ASR_CHOICES[set_asr].name);
@@ -301,7 +310,11 @@ static int app_rows(SetRow* rows, char* lv, char* av, size_t n) {
     rows[0] = (SetRow){tr(S_UI_LANG), NULL, lv, SR_CHOICE, 0};
     rows[1] = (SetRow){tr(S_ASR_LANG), NULL, av, SR_CHOICE, 0};
     rows[2] = (SetRow){tr(S_THEME), NULL, tr(THEMES[set_theme].name), SR_CHOICE, 0};
-    return 3;
+    rows[3] = (SetRow){"Performance metrics", "RAM, VRAM and app CPU", NULL, SR_SWITCH, set_stats};
+    rows[4] = (SetRow){"Chat font", NULL, set_font_family ? "Console mono" : "Modern sans", SR_CHOICE, 0};
+    rows[5] = (SetRow){"Chat font size", NULL, set_font_size == 0 ? "Small" : set_font_size == 1 ? "Medium" : "Large", SR_CHOICE, 0};
+    rows[6] = (SetRow){"Chat font color", "Open color wheel and live preview", NULL, SR_ACTION, 0};
+    return 7;
 }
 
 // The Custom theme's page: Red, Green and Blue (0-255) and Saturation (0-100 %) with Left / Right, faster while held;
@@ -418,17 +431,83 @@ static void theme_menu(void) {
     say("settings: theme %s", THEMES[set_theme].id);
 }
 
+static void font_color_page(void) {
+    float hue, sat, value;
+    ui_color_to_hsv(set_font_color, &hue, &sat, &value);
+    float angle = hue * .0174532925f;
+    float cursor_x = cosf(angle) * sat * 169, cursor_y = -sinf(angle) * sat * 169;
+    SetPad pad;
+    setpad_reset(&pad);
+    double bright_next = 0, last = now();
+    for (;;) {
+        uint32_t p = setpad_read(&pad), held = read_buttons();
+        double t = now(), elapsed = t - last;
+        last = t;
+        if (elapsed > .05) elapsed = .05;
+        if (elapsed < 0) elapsed = 0;
+        OrbisPadData pd;
+        memset(&pd, 0, sizeof(pd));
+        int stick = g_pad >= 0 && scePadReadState(g_pad, &pd) == 0;
+        float ax = stick ? ((int)pd.leftStick.x - 128) / 127.0f : 0;
+        float ay = stick ? ((int)pd.leftStick.y - 128) / 127.0f : 0;
+        if (fabsf(ax) < .16f) ax = 0;
+        if (fabsf(ay) < .16f) ay = 0;
+        if (ax || ay) {
+            cursor_x += ax * (float)elapsed * 370;
+            cursor_y += ay * (float)elapsed * 370;
+        } else {
+            int step = held & ORBIS_PAD_BUTTON_L2 ? 2 : now() - pad.start > 1.0 ? 28 : 16;
+            if (p & ORBIS_PAD_BUTTON_LEFT) cursor_x -= step;
+            if (p & ORBIS_PAD_BUTTON_RIGHT) cursor_x += step;
+            if (p & ORBIS_PAD_BUTTON_UP) cursor_y -= step;
+            if (p & ORBIS_PAD_BUTTON_DOWN) cursor_y += step;
+        }
+        float radius = sqrtf(cursor_x * cursor_x + cursor_y * cursor_y);
+        if (radius > 169) cursor_x *= 169 / radius, cursor_y *= 169 / radius, radius = 169;
+        if (radius > .5f) {
+            hue = atan2f(-cursor_y, cursor_x) * 57.2957795f;
+            if (hue < 0) hue += 360;
+        }
+        sat = radius / 169;
+        if (held & (ORBIS_PAD_BUTTON_L1 | ORBIS_PAD_BUTTON_R1)) {
+            if (now() >= bright_next) {
+                value += (held & ORBIS_PAD_BUTTON_R1) ? .02f : -.02f;
+                value = value < 0 ? 0 : value > 1 ? 1 : value;
+                bright_next = now() + .06;
+            }
+        } else bright_next = 0;
+        if (p & ORBIS_PAD_BUTTON_CROSS) {
+            set_font_color = ui_color_hsv(hue, sat, value);
+            ui_chat_style(set_font_family, set_font_size, set_font_color);
+            settings_save();
+            return;
+        }
+        if (p & (ORBIS_PAD_BUTTON_CIRCLE | ORBIS_PAD_BUTTON_OPTIONS)) {
+            if (p & ORBIS_PAD_BUTTON_OPTIONS) set_exit = 1;
+            return;
+        }
+        draw_font_color_picker(hue, sat, value);
+        present();
+    }
+}
+
 static void app_page(void) {
     int focus = 0;
     while (!set_exit) {
-        SetRow rows[3];
-        char lv[96], av[96];
-        int n = app_rows(rows, lv, av, sizeof(lv));
+        SetRow rows[7];
+        char lv[96], av[96], fc[32];
+        int n = app_rows(rows, lv, av, fc, sizeof(lv));
         int k = page_run(tr(S_SETTINGS), tr(S_OPT_APP), rows, n, &focus, NULL);
         if (k < 0) return;
         if (k == 0) ui_lang_menu();
         else if (k == 1) asr_lang_menu();
-        else theme_menu();
+        else if (k == 2) theme_menu();
+        else if (k == 3) set_stats = !set_stats, settings_save();
+        else if (k == 4) set_font_family = !set_font_family, ui_chat_style(set_font_family, set_font_size, set_font_color), settings_save();
+        else if (k == 5) set_font_size = (set_font_size + 1) % 3, ui_chat_style(set_font_family, set_font_size, set_font_color), settings_save();
+        else if (k == 6) {
+            font_color_page();
+        }
     }
 }
 
@@ -507,11 +586,11 @@ static void chat_page(void) {
 
 // ---- API and web chat ----
 
-// Whether the API is on when the app opens (API_FILE: "1"); L3 turns it on and off for now
+// Whether the API is on when the app opens (default on; API_FILE "0" opts out)
 static int api_autostart(void) {
     size_t sz = 0;
     char* f = (char*)read_all(API_FILE, &sz);
-    int on = f && sz && f[0] == '1';
+    int on = !f || !sz || f[0] != '0';
     free(f);
     return on;
 }
@@ -578,11 +657,12 @@ static void api_page(void) {
         char key[256], addr[64];
         int on = api_enabled(), has = api_key(key, sizeof(key));
         snprintf(addr, sizeof(addr), "http://%s", api_address());
-        SetRow rows[6];
+        SetRow rows[7];
         int n = 0, r_addr = -1, r_key = -1, r_new = -1, r_qr = -1;
         int start = api_autostart();
-        rows[n++] = (SetRow){tr(S_API_AUTOSTART), tr(on ? S_API_NOW_ON : S_API_NOW_OFF), NULL, SR_SWITCH, start};
-        if (on) r_addr = n, rows[n++] = (SetRow){tr(S_API_ADDRESS), NULL, addr, SR_INFO, 0};
+        rows[n++] = (SetRow){"API enabled now", "Allow connections to DarkGarlic", NULL, SR_SWITCH, on};
+        rows[n++] = (SetRow){tr(S_API_AUTOSTART), "Turn the API on when DarkGarlic opens", NULL, SR_SWITCH, start};
+        r_addr = n, rows[n++] = (SetRow){tr(S_API_ADDRESS), NULL, addr, SR_INFO, 0};
         int r_ks = n;
         rows[n++] = (SetRow){tr(S_API_KEY_SWITCH), tr(S_API_KEY_DESC), NULL, SR_SWITCH, has};
         if (has) {
@@ -591,9 +671,10 @@ static void api_page(void) {
         }
         r_qr = n, rows[n++] = (SetRow){tr(S_API_QR_ROW), tr(S_API_QR_DESC), NULL, SR_ACTION, 0};
         (void)r_addr, (void)r_key;
-        int k = page_run(tr(S_SETTINGS), tr(S_OPT_API), rows, n, &focus, on ? NULL : tr(S_API_L3_HINT));
+        int k = page_run(tr(S_SETTINGS), tr(S_OPT_API), rows, n, &focus, NULL);
         if (k < 0) return;
-        if (k == 0) {   // on when Garlic opens, or not (now it stays as it is: L3)
+        if (k == 0) api_toggle();
+        else if (k == 1) {
             write_file(API_FILE, start ? "0" : "1", 1);
             say("settings: the API %s when the app opens", start ? "stays off" : "is on");
         }
@@ -609,7 +690,7 @@ static void api_page(void) {
             ui_json_update();
             // (the rows change: the focus stays on the row that was pressed)
         } else if (k == r_qr) {
-            if (!on) toast(S_API_L3_HINT);
+            if (!on) toast(S_API_OFF);
             else api_qr_page();
         }
     }

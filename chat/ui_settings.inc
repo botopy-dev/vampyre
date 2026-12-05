@@ -10,8 +10,8 @@ static int mid(const Font* f, int cy) { return cy - f->ascent * 13 / 20; }
 static void set_header(const char* sub) {
     draw_image(&logo_s, 64, (HEADER_H - logo_s.h) / 2 - 2, 255);
     int tx = 64 + (logo_s.w ? logo_s.w + 14 : 0), top = (HEADER_H - font_big.line) / 2, base = top + font_big.ascent;
-    tx = draw_str(&font_big, tx, top, "Garlic", 0xFFFFFF);
-    tx = draw_str(&font_big, tx + font_big.space, top, "LLM", C_ACCENT_HI);
+    tx = draw_str(&font_big, tx, top, dark_brand ? "DarkGarlic" : "Garlic", 0xFFFFFF);
+    if (!dark_brand) tx = draw_str(&font_big, tx + font_big.space, top, "LLM", C_ACCENT_HI);
     if (sub) {   // (another size of type: lined up on the same baseline, not on the centre of its line)
         int cap = font_big.ascent * 7 / 10;
         fill(tx + 26, base - cap, 1, cap + 6, C_LINE_HI);
@@ -286,6 +286,68 @@ void draw_custom_theme(uint32_t rgb, int sat, int dark, int focus, const char* t
     fh[1] = (Hint){BTN_CIRCLE, S_SET_BACK};
     draw_footer(fh, 2, NULL);
     if (toast && toast_alpha > 0) draw_toast(toast, toast_alpha, 0);
+}
+
+// A real hue/saturation wheel. The wheel's pixels only change when brightness changes, so cursor movement is cheap.
+void draw_font_color_picker(float hue, float sat, float value) {
+    enum { W = 340, R = W / 2 };
+    static uint32_t wheel[W * W];
+    static int cached_value = -1;
+    int bright = (int)(value * 255 + .5f);
+    if (bright != cached_value) {
+        for (int y = 0; y < W; y++) for (int x = 0; x < W; x++) {
+            float dx = x + .5f - R, dy = y + .5f - R, d2 = dx * dx + dy * dy;
+            if (d2 > (R - 1) * (R - 1)) wheel[y * W + x] = 0;
+            else {
+                float h = atan2f(-dy, dx) * 57.2957795f;
+                if (h < 0) h += 360;
+                wheel[y * W + x] = 0x80000000 | ui_color_hsv(h, sqrtf(d2) / (R - 1), value);
+            }
+        }
+        cached_value = bright;
+    }
+    draw_background();
+    set_header(tr(S_SETTINGS));
+    int px = (SCREEN_W - 1150) / 2, py = 158;
+    raised(px, py, 1150, 724, 28, C_PANEL, 0);
+    draw_str(&font_big, px + 44, py + 30, "Chat font color", 0xFFFFFF);
+    draw_str(&font_small, px + 44, py + 90, "Pick a color and see the text change instantly", C_TEXT_DIM);
+    int wx = px + 90, wy = py + 176;
+    for (int y = 0; y < W; y++) {
+        uint32_t* dst = back + (wy + y) * SCREEN_W + wx;
+        const uint32_t* src = wheel + y * W;
+        for (int x = 0; x < W; x++) if (src[x] & 0x80000000) dst[x] = src[x];
+    }
+    th_skip = 1;
+    circle(wx + R, wy + R, R, 2, 0xFFFFFF, 110);
+    float angle = hue * .0174532925f;
+    int cx = wx + R + (int)(cosf(angle) * sat * (R - 1));
+    int cy = wy + R - (int)(sinf(angle) * sat * (R - 1));
+    circle(cx, cy, 12, 0, ui_color_hsv(hue, sat, value), 255);
+    circle(cx, cy, 12, 3, 0xFFFFFF, 255);
+    th_skip = 0;
+    int right = px + 535;
+    raised(right, py + 170, 550, 278, 22, C_SURFACE, 0);
+    draw_str(&font_small, right + 28, py + 190, "LIVE PREVIEW", C_TEXT_DIM);
+    uint32_t color = ui_color_hsv(hue, sat, value);
+    draw_str(&font_big, right + 28, py + 240, "DarkGarlic", color);
+    draw_str(&font, right + 28, py + 310, "The quick brown fox jumps", color);
+    th_skip = 1;
+    rrect(right + 28, py + 388, 96, 28, 14, color, 255);
+    th_skip = 0;
+    char label[80];
+    snprintf(label, sizeof(label), "Hue %d    Saturation %d%%", (int)(hue + .5f), (int)(sat * 100 + .5f));
+    draw_str(&font_small, right + 28, py + 478, label, C_TEXT_DIM);
+    draw_str(&font, right + 28, py + 527, "Brightness", C_TEXT);
+    int barx = right + 28, bary = py + 582, barw = 490;
+    th_skip = 1;
+    for (int x = 0; x < barw; x++) fill(barx + x, bary, 1, 16, ui_color_hsv(hue, sat, (float)x / (barw - 1)));
+    th_skip = 0;
+    circle(barx + value * barw, bary + 8, 15, 0, 0xFFFFFF, 255);
+    circle(barx + value * barw, bary + 8, 11, 0, color, 255);
+    draw_str(&font_small, px + 50, py + 655, "Left stick / D-pad: move     Hold L2: fine steps     L1 / R1: brightness", C_TEXT_DIM);
+    Hint fh[] = {{BTN_CROSS, S_SET_CHOOSE}, {BTN_CIRCLE, S_SET_BACK}};
+    draw_footer(fh, 2, NULL);
 }
 
 // The QR code fills the height on the left (its modules as large as they can be); on the right the page's title,

@@ -46,13 +46,15 @@ typedef enum {
     S_THINK_SHORT, S_THINK_NORMAL, S_THINK_LONG, S_API_AUTOSTART, S_API_NOW_ON, S_API_NOW_OFF, S_API_KEY_SWITCH, S_API_KEY_DESC, S_API_KEY,
     S_API_NO_KEY, S_API_NEW_KEY, S_API_NEW_KEY_DESC, S_API_KEY_MADE, S_API_QR_ROW, S_API_QR_DESC, S_QR_TITLE,
     S_QR_SCAN, S_QR_APPS, S_HELP_CROSS, S_HELP_SQUARE, S_HELP_CIRCLE, S_HELP_L1, S_HELP_R1, S_HELP_R3, S_HELP_L2R2,
-    S_HELP_L3, S_HELP_UPDOWN, S_HELP_KB,
+    S_HELP_L3, S_HELP_UPDOWN, S_HELP_KB, S_ACTIVITY, S_SIDEBAR,
     N_STRINGS
 } StrId;
 const char* tr(StrId id);
 
 // ---- start-up ----
 int ui_init(const char* assets_dir);   // fonts, logo, background; 0 = ok
+void ui_set_brand(int darkgarlic);
+void ui_chat_style(int family, int size, uint32_t color);
 extern const char* ui_error;
 
 // ---- the conversation ----
@@ -97,6 +99,14 @@ typedef struct {
     // off); api_busy while the model is answering one of its requests
     const char* api;
     int api_busy;
+    int show_stats, ram_free_mb, ram_total_mb, vram_used_mb, vram_total_mb, cpu_pct, cpu_temp_c;
+    int activity_open, activity_count, activity_busy;
+    int sidebar_visible, sidebar_focus, sidebar_selected, sidebar_count;
+    const char* const* sidebar_labels;
+    const int* sidebar_types;
+    int sidebar_project;
+    int schedule_interval;
+    const char* const* activity_lines;
 } ChatView;
 
 void draw_chat(ChatView* v);
@@ -147,6 +157,9 @@ void draw_theme_menu(const char* title, const char* const* items, const uint32_t
 // The Custom theme: rgb, saturation (0-100), black background; focus 0-3 the sliders Red, Green, Blue and Saturation,
 // 4 the black background, 5 the colour code
 void draw_custom_theme(uint32_t rgb, int sat, int dark, int focus, const char* toast, float toast_alpha);
+uint32_t ui_color_hsv(float hue, float sat, float value);
+void ui_color_to_hsv(uint32_t rgb, float* hue, float* sat, float* value);
+void draw_font_color_picker(float hue, float sat, float value);
 // A QR code (module (x, y) is dark when qr_dark(qr, x, y)) on the left; on the right a title, lines and a paragraph
 typedef int (*QrModule)(const uint8_t* qr, int x, int y);
 void draw_qr_page(const char* path, const char* title, const uint8_t* qr, int size, QrModule qr_dark,
@@ -155,7 +168,7 @@ void draw_help(void);   // the controls: each button and what it does
 
 // ---- footer hints ----
 enum { BTN_CROSS, BTN_CIRCLE, BTN_TRIANGLE, BTN_SQUARE, BTN_L1, BTN_R1, BTN_L2, BTN_R2, BTN_UPDOWN, BTN_OPTIONS, BTN_R3,
-       BTN_L3, BTN_LEFTRIGHT };
+       BTN_L3, BTN_LEFTRIGHT, BTN_ACTIVITY };
 typedef struct {
     int btn;
     StrId label;

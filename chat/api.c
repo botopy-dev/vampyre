@@ -566,3 +566,75 @@ int api_enable(int want) {
     say("api: OpenAI-compatible API on %s%s", address, key[0] ? " (API key required)" : "");
     return 0;
 }
+
+// ---- PC agent (DarkGarlic) ---------------------------------------------------------------------------------------
+// A prompt typed (or dictated) on the console is handed to the PC agent (pc/ps4_agent.py --serve) instead of being
+// answered by the chat alone. /data/garlic_agent.txt holds the PC's address as "10.0.0.5:8765". The PC agent then
+// sends its model requests to this console's own API, so the reply streams into the chat bubble as for any client,
+// and it runs the model's tool calls (build, files) on the PC. Needs the network library, so the API must have been
+// turned on once (L3). Returns 1 if the PC took the task, 0 if no PC agent is configured, -1 if it could not be
+// reached (the reason is logged).
+int api_agent_forward(const char* text) {
+    char cfg[96];
+    FILE* f = fopen("/data/garlic_agent.txt", "r");
+    if (!f) return 0;
+    size_t n = fread(cfg, 1, sizeof(cfg) - 1, f);
+    fclose(f);
+    while (n && (cfg[n - 1] == '\n' || cfg[n - 1] == '\r' || cfg[n - 1] == ' ')) n--;
+    cfg[n] = 0;
+    char* colon = strrchr(cfg, ':');
+    if (!n || !colon) return 0;
+    *colon = 0;
+    int port = atoi(colon + 1);
+    if (!ready || port <= 0 || port > 65535) {
+        say("agent: not sent (%s)", ready ? "bad port in /data/garlic_agent.txt" : "network is off; turn the API on with L3");
+        return -1;
+    }
+    ApiSockaddrIn a;
+    memset(&a, 0, sizeof(a));
+    a.len = sizeof(a);
+    a.family = ORBIS_NET_AF_INET;
+    a.port = sceNetHtons((uint16_t)port);
+    if (sceNetInetPton(ORBIS_NET_AF_INET, cfg, &a.addr) != 1) {
+        say("agent: '%s' is not an IPv4 address", cfg);
+        return -1;
+    }
+    size_t tl = strlen(text), cap = tl * 6 + 64;
+    char* body = malloc(cap);
+    if (!body) return -1;
+    size_t b = 0;
+    b += snprintf(body + b, cap - b, "{\"text\":\"");
+    for (size_t i = 0; i < tl; i++) {   // JSON string escapes
+        unsigned char c = (unsigned char)text[i];
+        if (c == '"' || c == '\\') b += snprintf(body + b, cap - b, "\\%c", c);
+        else if (c == '\n') b += snprintf(body + b, cap - b, "\\n");
+        else if (c < 0x20) b += snprintf(body + b, cap - b, "\\u%04x", c);
+        else body[b++] = (char)c;
+    }
+    b += snprintf(body + b, cap - b, "\"}");
+    char head[200];
+    int hl = snprintf(head, sizeof(head),
+                      "POST /task HTTP/1.1\r\nHost: %s\r\nContent-Type: application/json\r\nContent-Length: %d\r\n"
+                      "Connection: close\r\n\r\n", cfg, (int)b);
+    int result = -1;
+    OrbisNetId s = sceNetSocket("garlic_agent", ORBIS_NET_AF_INET, ORBIS_NET_SOCK_STREAM, API_IPPROTO_TCP);
+    if (s >= 0) {
+        int one = 1;
+        struct { int32_t sec, usec; } tmo = {4, 0};   // (a PC that is off must not freeze the chat for long)
+        sceNetSetsockopt(s, API_SOL_SOCKET, API_SO_NOSIGPIPE, &one, sizeof(one));
+        sceNetSetsockopt(s, API_SOL_SOCKET, API_SO_SNDTIMEO, &tmo, sizeof(tmo));
+        sceNetSetsockopt(s, API_SOL_SOCKET, API_SO_RCVTIMEO, &tmo, sizeof(tmo));
+        if (sceNetConnect(s, (const OrbisNetSockaddr*)&a, sizeof(a)) == 0 && api_send(s, head, hl) == 0 &&
+            api_send(s, body, b) == 0) {
+            char resp[64] = {0};
+            int r = sceNetRecv(s, resp, sizeof(resp) - 1, 0);
+            if (r > 12 && (memcmp(resp + 9, "202", 3) == 0 || memcmp(resp + 9, "200", 3) == 0)) result = 1;
+            else say("agent: the PC answered '%.20s'", resp);
+        } else {
+            say("agent: cannot reach %s:%d", cfg, port);
+        }
+        sceNetSocketClose(s);
+    }
+    free(body);
+    return result;
+}

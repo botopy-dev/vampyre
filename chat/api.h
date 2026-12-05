@@ -9,6 +9,10 @@
 
 #ifndef API_PORT                  // (the PC test server, tests/api_host/server.c, picks its own)
 #define API_PORT 8080
+// (DarkGarlic) Hands a prompt typed on the console to the PC agent named in /data/garlic_agent.txt ("10.0.0.5:8765").
+// 1: the PC took the task; 0: no PC agent is configured; -1: it could not be reached (logged).
+int api_agent_forward(const char* text);
+
 #endif
 
 typedef struct ApiJob {
@@ -52,5 +56,9 @@ int api_set_key(const char* key);
 // (1.21) What GET /garlic/ui answers (a JSON object: the theme's colours and the language, for the web chat that GET /
 // serves); main.c sets it again when the theme or the language changes.
 void api_set_ui(const char* json);
+
+// (DarkGarlic) Hands a prompt typed on the console to the PC agent named in /data/garlic_agent.txt ("10.0.0.5:8765").
+// 1: the PC took the task; 0: no PC agent is configured; -1: it could not be reached (logged).
+int api_agent_forward(const char* text);
 
 #endif

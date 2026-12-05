@@ -227,6 +227,7 @@ typedef struct {
     uint32_t init_state[256];
     uint64_t tsc_freq;
     double last_gpu_seconds;
+    uint64_t state_buf, state_buf_size;   // fallback GPU state cache when speech work memory is absent
     char error[160];
     Asr asr;
     T3 t3;
@@ -256,6 +257,8 @@ void engine_reset(Engine* e);
 // (save 0), so that the conversation can go back to the position where they were saved. 0 = done.
 uint64_t engine_state_size(const Engine* e);
 int engine_state_copy(Engine* e, uint64_t buf, int save);
+void engine_reserve_state_buffer(Engine* e);
+uint64_t engine_state_buffer(const Engine* e);
 // Load the dictation model (ASR_PARAKEET or ASR_NEMOTRON; prompt: Nemotron's language) into the GPU memory still
 // free (after engine_init). 0 if ready, -1 if missing or too big (nothing is kept then: the other one can be tried).
 int asr_init(Engine* e, const char* assets_dir, int model, int prompt);

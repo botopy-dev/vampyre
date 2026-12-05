@@ -27,7 +27,7 @@ if "--4b" in sys.argv:
     TITLE, VERSION, TITLE_ID, SUFFIX = "Garlic LLM 4B", "1.17", "PSAI00002", "02"
     REMOTE = "/data/pkg/Garlic-LLM-4B.pkg"
 else:
-    TITLE, VERSION, TITLE_ID, SUFFIX = "Garlic LLM", "1.21", "PSAI00001", "01"
+    TITLE, VERSION, TITLE_ID, SUFFIX = "DarkGarlic LLM", "1.21", "PSAI00001", "01"
     REMOTE = "/data/pkg/Garlic-LLM.pkg"
 if "--test" in sys.argv:
     TITLE, TITLE_ID, SUFFIX = TITLE.replace("Garlic LLM", "Garlic LLM test"), "PSAI00009", "09"
