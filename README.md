@@ -69,6 +69,25 @@ documents how the 1.22 context runtime was merged with the DarkGarlic client fea
   `/data/garlic_prof.txt`.
 - **Video** — the write-combined framebuffer is drained with an `sfence` before the flip, fixing an
   occasional trailing-edge flicker of the previous frame.
+- **27B option (new)** — the official Ternary Bonsai 2.5 27B weights, self-abliterated the same way the
+  built-in 9B already ships: install the `--dual` package and it loads unrestricted, no setup needed.
+  - The refusal direction was recovered without a GPU or a forward pass: by comparing, byte for byte, the
+    public weight files of [`Qwen/Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B) (the 27B's base
+    model) against [`huihui-ai/Huihui-Qwen3.8-27B-abliterated`](https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated)
+    (their already-abliterated version of it) via targeted HTTP byte-range reads — no full download.
+  - That diff turned out to be a clean, single-direction (rank-1) edit confined to `o_proj`, `down_proj`
+    and `linear_attn.out_proj` of 35 middle layers (17–51 of 64), each changed by about the same amount.
+    The shared direction was recovered with one SVD per layer (cosine agreement > 0.99999 across every
+    layer and tensor checked, confirming it is a single global direction, not many).
+  - That same direction was then projected out of the *official* ternary `bonsai-2.5-27b-t1.bin` at the
+    identical layers and tensors — decoded with this repo's own `tl4t13s4` layout code
+    (`pc/convert_27b.py`), each matrix's existing 4-bit scale table reused, and re-ternarized with the
+    same error-minimising quantizer the original conversion uses. Every other byte of the file, including
+    the embeddings, `lm_head` and the MTP head, is untouched.
+  - An attempt to use a ready-made abliterated GGUF directly (`huihui-ai`'s own Ternary Bonsai PTQ1_0
+    release) was tried first and discarded: its linear-attention tensors don't match the built-in model's
+    exact head count, so a straight swap would have produced an incompatible file. Patching the direction
+    into the official weights avoided that entirely.
 - **PC bridge (new)** — a Flask + Waitress web console (`pc-bridge/`) that proxies to the PS4's own
   OpenAI-compatible `/v1/chat/completions` API:
   - Single-admin login, CSRF-protected, DPAPI-encrypted secrets at rest.
