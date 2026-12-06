@@ -9,3 +9,23 @@ toolchain/
 models/
 third_party/
 pc/fonts_libres/
+
+# zig / native build scratch
+build-merge.log
+zig-global-cache/
+zig-local-cache/
+
+# pc-bridge: secrets, local state, logs, caches (never commit these)
+pc-bridge/.web-password.enc
+pc-bridge/.tavily-key.enc
+pc-bridge/.session-secret
+pc-bridge/history.sqlite3
+pc-bridge/probe.sqlite3
+pc-bridge/fl511-probe.*
+pc-bridge/bridge-*.log
+pc-bridge/live-monitor.log
+pc-bridge/live-monitor.lock
+pc-bridge/.venv/
+pc-bridge/.pytest_cache/
+pc-bridge/__pycache__/
+pc-bridge/backups/
