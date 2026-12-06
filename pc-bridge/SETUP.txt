@@ -1,0 +1,82 @@
+vampyre PC bridge — quick setup
+================================
+
+This folder is the whole PC bridge: a small web console that lets you chat with
+your PS4's model from a phone or laptop browser, published securely over your
+own Tailscale network. It runs as a system tray icon, not a console window.
+
+Requirements
+------------
+- A Windows PC on the same network as your PS4 (or reachable over Tailscale).
+- Python 3.11 or newer (https://www.python.org/downloads/) — during install,
+  tick "Add python.exe to PATH".
+- A free Tailscale account (https://tailscale.com/download).
+
+1) Install and sign in to Tailscale
+-----------------------------------
+  - Download and install Tailscale on this PC, then sign in (any Google,
+    Microsoft, GitHub or email account works).
+  - Open the Tailscale admin console (https://login.tailscale.com/admin) in a
+    browser:
+      * DNS tab -> turn on "HTTPS Certificates".
+      * Access Controls / Funnel -> make sure Funnel is allowed for your
+        account (it's on by default for personal accounts).
+  - In the Tailscale app on this PC, confirm you're connected (the icon in
+    your system tray should say "Connected").
+
+2) Find your PS4's address
+---------------------------
+  - On the PS4, open vampyre and press L3 once to turn its local API on.
+  - Note the PS4's LAN IP address (Settings > Network > View Connection
+    Status on the PS4 shows it), e.g. 192.168.1.50.
+
+3) Configure and start the bridge
+----------------------------------
+  - Open this pc-bridge folder in File Explorer.
+  - Right-click Start-Home-Bridge-Tray.ps1 -> "Run with PowerShell".
+    (If Windows blocks the script, right-click the .ps1 file -> Properties ->
+    tick "Unblock" -> OK, then try again. Or run PowerShell as yourself and
+    paste: powershell -ExecutionPolicy Bypass -File .\Start-Home-Bridge-Tray.ps1)
+  - The first run will:
+      * create a Python virtual environment and install dependencies,
+      * ask you to set a web console password (14+ characters) — this is
+        what you'll type on your phone/laptop to sign in,
+      * start the bridge and publish it over your tailnet with HTTPS.
+  - If your PS4 isn't at 10.0.0.95, set its address first, in the same
+    PowerShell window, before running the script:
+        $env:GARLIC_PS4_HOST = "192.168.1.50"
+        .\Start-Home-Bridge-Tray.ps1
+
+4) Open it from anywhere
+-------------------------
+  - Look in your taskbar's "Show hidden icons" area (the ^ arrow) for the
+    vampyre icon. Hover it — the tooltip shows your address, something like:
+        https://your-pc-name.your-tailnet.ts.net/
+  - Open that address on your phone or another computer (it needs Tailscale
+    installed and signed in to the same account, or the Funnel address works
+    from any browser if Funnel is public for your tailnet).
+  - Sign in with the password you set in step 3.
+
+5) Day to day
+-------------
+  - Right-click the tray icon any time to Restart server or Close server.
+  - Double-click the tray icon to open the workspace in your browser.
+  - To start the bridge automatically every time you log in, create a
+    Windows Scheduled Task:
+        Trigger:  At log on
+        Action:   powershell.exe
+        Arguments: -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "<full path to this folder>\Start-Home-Bridge-Tray.ps1"
+        Security options: Run only when user is logged on
+
+Troubleshooting
+---------------
+  - "Tailscale not found": install it from https://tailscale.com/download
+    and make sure it's signed in before running the script again.
+  - Tray icon never appears / server unreachable: check the Tailscale app
+    shows "Connected", and that HTTPS Certificates + Funnel are enabled in
+    the admin console (step 1).
+  - Forgot your web console password: delete pc-bridge\.web-password.enc
+    and restart the bridge; it will ask you to set a new one.
+
+See README.md in this folder for the full feature list and configuration
+options (environment variables, workspace path, etc).

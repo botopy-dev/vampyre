@@ -10,6 +10,9 @@ models/
 third_party/
 pc/fonts_libres/
 
+# local release build output (zips etc, never committed)
+dist/
+
 # zig / native build scratch
 build-merge.log
 zig-global-cache/
