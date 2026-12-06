@@ -40,7 +40,7 @@
 #define C_TRIANGLE 0x45D6A0
 #define C_SQUARE 0xF59ADB
 
-#define HEADER_H 100
+#define HEADER_H 76
 #define FOOTER_H 84
 #define COL_W 1440
 static int sidebar_shift;
@@ -501,9 +501,44 @@ static void bars_and_line(void) {
     }
 }
 
+// The background gradient's own state (ui_set_background; settings.inc holds the persisted copy and calls it).
+static int bgfx_mode;
+static int32_t bgfx_c1 = 0x0B1C3A, bgfx_c2 = 0x040A18;
+static int bgfx_pos = 90;
+
+// A custom two-colour gradient (bgfx_mode 1), independent of the theme: position is an angle in degrees, 0 left to
+// right, 90 top to bottom, continuing around; t spans the whole screen edge to edge whatever the angle, by projecting
+// the four corners onto the gradient's own axis first.
+static void make_background_gradient(void) {
+    float rad = (float)bgfx_pos * 3.14159265f / 180.0f;
+    float dirx = cosf(rad), diry = sinf(rad);
+    float c1r = (float)(bgfx_c1 >> 16 & 255), c1g = (float)(bgfx_c1 >> 8 & 255), c1b = (float)(bgfx_c1 & 255);
+    float c2r = (float)(bgfx_c2 >> 16 & 255), c2g = (float)(bgfx_c2 >> 8 & 255), c2b = (float)(bgfx_c2 & 255);
+    float corners[3] = {(SCREEN_W - 1) * dirx, (SCREEN_H - 1) * diry, (SCREEN_W - 1) * dirx + (SCREEN_H - 1) * diry};
+    float pmin = 0, pmax = 0;
+    for (int i = 0; i < 3; i++) { if (corners[i] < pmin) pmin = corners[i]; if (corners[i] > pmax) pmax = corners[i]; }
+    float prange = pmax - pmin;
+    if (prange < 1e-3f) prange = 1.0f;
+    uint32_t seed = 1;
+    for (int y = 0; y < SCREEN_H; y++) {
+        for (int x = 0; x < SCREEN_W; x++) {
+            float t = (x * dirx + y * diry - pmin) / prange;
+            t = t < 0 ? 0 : t > 1 ? 1 : t;
+            seed = seed * 1664525u + 1013904223u;
+            float dither = ((seed >> 24) / 255.0f - 0.5f) * 1.2f;   // breaks up banding, as the theme gradient does
+            float fr = c1r + (c2r - c1r) * t + dither, fg = c1g + (c2g - c1g) * t + dither, fb = c1b + (c2b - c1b) * t + dither;
+            int r = (int)fr, gr = (int)fg, b = (int)fb;
+            r = r < 0 ? 0 : r > 255 ? 255 : r, gr = gr < 0 ? 0 : gr > 255 ? 255 : gr, b = b < 0 ? 0 : b > 255 ? 255 : b;
+            bg[y * SCREEN_W + x] = 0x80000000 | (uint32_t)r << 16 | (uint32_t)gr << 8 | (uint32_t)b;
+        }
+    }
+    bars_and_line();
+}
+
 static void make_background(void) {
     if (!bg) bg = ui_screen_buf();
     if (!bg) return;
+    if (bgfx_mode == 1) { make_background_gradient(); return; }
     uint32_t seed = 1;
     for (int y = 0; y < SCREEN_H; y++) {
         float t = (float)y / (SCREEN_H - 1);
@@ -542,6 +577,11 @@ static void make_background(void) {
         }
     }
     bars_and_line();   // header and footer bars: darker
+}
+
+void ui_set_background(int mode, int32_t c1, int32_t c2, int pos) {
+    bgfx_mode = mode, bgfx_c1 = c1, bgfx_c2 = c2, bgfx_pos = pos;
+    make_background();
 }
 
 static void draw_background(void) { memcpy(back, bg, SCREEN_W * SCREEN_H * 4); }
@@ -2506,38 +2546,58 @@ static int chip(int x_right, int cy, const char* text, uint32_t color, uint32_t 
     return x;
 }
 
-static void stat_bar(int x, int y, const char* name, int percent, int used_mb, int total_mb) {
+static void stat_bar(int x, int y, const char* name, int percent) {
     char label[96];
     if (percent < 0) percent = 0;
     if (percent > 100) percent = 100;
     snprintf(label, sizeof(label), "%s  %d%%", name, percent);
     draw_str(&font_small, x, y, label, C_TEXT_DIM);
-    rrect(x, y + 27, 210, 5, 2, 0x1B3156, 255);
+    rrect(x, y + 33, 210, 6, 3, 0x1B3156, 255);
     int fill = 210 * percent / 100;
-    if (fill) rrect(x, y + 27, fill < 5 ? 5 : fill, 5, 2, C_ACCENT_HI, 255);
-    if (total_mb > 0) {
-        snprintf(label, sizeof(label), "%d / %d MiB", used_mb, total_mb);
-        draw_str(&font_small, x + 215, y + 14, label, C_TEXT_MUTED);
-    }
+    if (fill) rrect(x, y + 33, fill < 6 ? 6 : fill, 6, 3, C_ACCENT_HI, 255);
 }
 
+// Whether the agent is doing anything right now other than sitting idle: generating, reading a tool result,
+// thinking/reasoning, or showing that reasoning open. Drives the top-left icon's animation.
+static int ui_busy(const ChatView* v) { return v->generating || v->reading || v->thinking || v->activity_busy; }
+
 static void draw_header(const ChatView* v) {
-    draw_image(&logo_s, 64, (HEADER_H - logo_s.h) / 2 - 2, 255);
+    int busy = ui_busy(v);
+    float phase = (float)v->time * 4.0f;
+    if (busy) {   // a soft pulsing glow behind the icon while it works, instead of sitting static
+        float breathe = 0.5f + 0.5f * sinf(phase);
+        int lcx = 64 + logo_s.w / 2, lcy = HEADER_H / 2 - 2 + logo_s.h / 2;
+        th_skip = 1;
+        circle(lcx, lcy, (float)(logo_s.w / 2 + 10 + 6 * breathe), 0, C_ACCENT_HI, (int)(70 + 60 * breathe));
+        th_skip = 0;
+    }
+    int icon_alpha = busy ? (int)(200 + 55 * sinf(phase)) : 255;
+    draw_image(&logo_s, 64, (HEADER_H - logo_s.h) / 2 - 2, icon_alpha);
+    if (busy) {   // a little "typing" chat bubble over the icon's shoulder, three dots bouncing in turn
+        int bw = 44, bh = 26, bx = 64 + logo_s.w - 16, by = (HEADER_H - logo_s.h) / 2 - 2 - bh + 10;
+        th_skip = 1;
+        rrect(bx, by, bw, bh, 10, C_SURFACE_HI, 235);
+        rrect_line(bx, by, bw, bh, 10, 1, C_LINE_HI, 200);
+        circle((float)(bx + 6), (float)(by + bh + 1), 4.0f, 0, C_SURFACE_HI, 235);   // the bubble's tail, toward the icon
+        for (int i = 0; i < 3; i++) {
+            float bounce = sinf(phase * 2.2f - (float)i * 1.1f);
+            bounce = bounce < 0 ? 0 : bounce;
+            circle((float)(bx + 11 + i * 11), (float)(by + bh / 2) - bounce * 3.0f, 3.0f, 0, C_TEXT, (int)(130 + 125 * bounce));
+        }
+        th_skip = 0;
+    }
     int tx = 64 + (logo_s.w ? logo_s.w + 14 : 0);
-    tx = draw_str(&font_big, tx, (HEADER_H - font_big.line) / 2, dark_brand ? "DarkGarlic" : "Garlic", 0xFFFFFF);
+    tx = draw_str(&font_big, tx, (HEADER_H - font_big.line) / 2, dark_brand ? "vampyre" : "Garlic", 0xFFFFFF);
     if (!dark_brand) draw_str(&font_big, tx + font_big.space, (HEADER_H - font_big.line) / 2, "LLM", C_ACCENT_HI);
-    if (v->show_stats) {
+    if (v->show_stats) {   // one row: RAM, CPU and VRAM side by side (no model-name panel to make room for anymore)
         int ram = v->ram_total_mb > 0 ? (v->ram_total_mb - v->ram_free_mb) * 100 / v->ram_total_mb : 0;
         int vram = v->vram_total_mb > 0 ? v->vram_used_mb * 100 / v->vram_total_mb : 0;
         ram = ram < 0 ? 0 : ram > 100 ? 100 : ram;
         vram = vram < 0 ? 0 : vram > 100 ? 100 : vram;
-        int sx = tx + 20;
-        stat_bar(sx, 8, "RAM pool", ram, 0, 0);
-        stat_bar(sx, 54, "App CPU", v->cpu_pct, 0, 0);
-        stat_bar(sx + 245, 8, "VRAM reserved", vram, 0, 0);
-        char stats[96];
-        snprintf(stats, sizeof(stats), "%d / %d MiB", v->vram_used_mb, v->vram_total_mb);
-        draw_str(&font_small, sx + 245, 39, stats, C_TEXT_MUTED);
+        int sx = tx + 20, sy = (HEADER_H - 39) / 2;
+        stat_bar(sx, sy, "RAM pool", ram);
+        stat_bar(sx + 245, sy, "App CPU", v->cpu_pct);
+        stat_bar(sx + 490, sy, "VRAM reserved", vram);
     }
     int cy = HEADER_H / 2, x = SCREEN_W - 64;
     char a[24], b[24], ctx[96];
@@ -2550,8 +2610,6 @@ static void draw_header(const ChatView* v) {
     draw_str(&font_small, x - api_w, cy - font_small.line / 2, api_state, v->api ? C_GREEN : C_RED);
     x -= api_w + 32;
     x = chip(x, cy, ctx, C_TEXT_DIM, 0, 0, frac) - 14;
-    float pulse = v->generating || v->reading ? 0.55f + 0.45f * sinf((float)v->time * 6.0f) : 1.0f;
-    x = chip(x, cy, v->model ? v->model : "", 0xFFFFFF, v->generating || v->reading ? C_ACCENT_HI : C_GREEN, pulse, -1) - 14;
     if (v->think_on) {   // the next question is thought first
         char t[48];
         snprintf(t, sizeof(t), "%s · %d", tr(S_THINK_CHIP), v->think_cap);
@@ -2652,7 +2710,7 @@ static void draw_empty(const ChatView* v) {
     circle(cx, y + logo_l.h / 2, 92, 0, C_ACCENT_HI, 26);
     draw_image(&logo_l, cx - logo_l.w / 2, y, 255);
     y += logo_l.h + 26;
-    const char* title = dark_brand ? "DarkGarlic" : "Garlic LLM";
+    const char* title = dark_brand ? "vampyre" : "Garlic LLM";
     int x = cx - str_width(&font_big, title) / 2;
     draw_str(&font_big, x, y, title, 0xFFFFFF);
     y += font_big.line + 14;
@@ -2875,7 +2933,7 @@ static void brand_block(int y) {
     circle(cx, y + logo_l.h / 2, 98, 0, C_ACCENT_HI, 22);
     draw_image(&logo_l, cx - logo_l.w / 2, y, 255);
     y += logo_l.h + 28;
-    const char* title = dark_brand ? "DarkGarlic" : "Garlic LLM";
+    const char* title = dark_brand ? "vampyre" : "Garlic LLM";
     draw_center(&font_big, cx, y, title, 0xFFFFFF);
 }
 

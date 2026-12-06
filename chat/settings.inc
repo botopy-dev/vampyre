@@ -20,6 +20,12 @@ static int32_t set_custom_rgb = -1;   // the Custom theme: its colour (-1: not m
 static int set_custom_sat = 100, set_custom_dark;
 static int set_font_family, set_font_size = 1;
 static uint32_t set_font_color = 0xE8EFFA;
+// The app background: 0 the theme's own (make_background's usual look), 1 a custom two-colour gradient at a chosen
+// position (angle, degrees: 0 left-to-right, 90 top-to-bottom, continuing around). Defaults match the theme's own
+// top/bottom blues so switching to Gradient starts from something already familiar.
+static int set_bg_mode;
+static int32_t set_bg_c1 = 0x0B1C3A, set_bg_c2 = 0x040A18;
+static int set_bg_pos = 90;
 static int asr_started;            // the dictation's language when the app started (OrbisSystemParamLanguage)
 static int set_exit;               // OPTIONS on a page: every page closes
 static int set_neo = 1;            // a PS4 Pro: the engine in the Pro mode (neo.h), from the next start
@@ -90,6 +96,7 @@ static void settings_save(void) {
                      set_theme, (int)set_custom_rgb, set_custom_sat, set_custom_dark, set_prompt, set_think,
                      set_stats, set_font_family, set_font_size, (unsigned)set_font_color);
     n += snprintf(s + n, sizeof(s) - n, "neo %d\n", set_neo);
+    n += snprintf(s + n, sizeof(s) - n, "bg %d %d %d %d\n", set_bg_mode, (int)set_bg_c1, (int)set_bg_c2, set_bg_pos);
     write_file(SETTINGS_FILE, s, (size_t)n);
 }
 
@@ -104,7 +111,7 @@ static void settings_load(void) {
             s = t;
             s[n] = 0;
             for (char* l = s; l && *l;) {
-                int a = 0, b = 0, c = 0;
+                int a = 0, b = 0, c = 0, d = 0;
                 if (sscanf(l, "lang %d", &a) == 1) set_lang = a >= -1 && a < N_LANGS ? a : -1;
                 else if (sscanf(l, "asr %d", &a) == 1) set_asr = a >= -1 && a < N_ASR_CHOICES ? a : -1;
                 else if (sscanf(l, "theme %d", &a) == 1) set_theme = a >= 0 && a < N_THEMES ? a : 0;
@@ -121,6 +128,12 @@ static void settings_load(void) {
                     set_font_color = c >= 0 && c <= 0xFFFFFF ? (uint32_t)c : 0xE8EFFA;
                 }
                 else if (sscanf(l, "neo %d", &a) == 1) set_neo = a != 0;
+                else if (sscanf(l, "bg %d %d %d %d", &a, &b, &c, &d) == 4) {
+                    set_bg_mode = a != 0;
+                    set_bg_c1 = b >= 0 && b <= 0xFFFFFF ? b : 0x0B1C3A;
+                    set_bg_c2 = c >= 0 && c <= 0xFFFFFF ? c : 0x040A18;
+                    set_bg_pos = d >= 0 && d < 360 ? d : 90;
+                }
                 l = strchr(l, '\n');
                 if (l) l++;
             }
@@ -149,7 +162,7 @@ static void ui_json_update(void) {
     uint32_t rgb[24];
     int n = ui_theme_palette(names, rgb, 24);
     char key[8], s[1536];
-    int k = snprintf(s, sizeof(s), "{\"app\":\"DarkGarlic LLM\",\"version\":\"%s\",\"key\":%s,\"lang\":\"%s\",\"theme\":\"%s\"," 
+    int k = snprintf(s, sizeof(s), "{\"app\":\"vampyre\",\"version\":\"%s\",\"key\":%s,\"lang\":\"%s\",\"theme\":\"%s\","
                      "\"colors\":{", GARLIC_VERSION, api_key(key, sizeof(key)) ? "true" : "false", lang_codes[ui_lang],
                      THEMES[set_theme].id);
     for (int i = 0; i < n && k < (int)sizeof(s) - 40; i++)
@@ -324,9 +337,11 @@ static int app_rows(SetRow* rows, char* lv, char* av, char* fc, size_t n) {
     rows[4] = (SetRow){"Chat font", NULL, set_font_family ? "Console mono" : "Modern sans", SR_CHOICE, 0};
     rows[5] = (SetRow){"Chat font size", NULL, set_font_size == 0 ? "Small" : set_font_size == 1 ? "Medium" : "Large", SR_CHOICE, 0};
     rows[6] = (SetRow){"Chat font color", "Open color wheel and live preview", NULL, SR_ACTION, 0};
-    if (sceKernelIsNeoMode() != 1) return 7;
-    rows[7] = (SetRow){tr(S_NEO_ROW), tr(S_NEO_ROW_DESC), NULL, SR_SWITCH, set_neo};
-    return 8;
+    rows[7] = (SetRow){"Background", NULL, set_bg_mode ? "Gradient" : "Theme", SR_CHOICE, 0};
+    int k = 8;
+    if (set_bg_mode) rows[k++] = (SetRow){"Background gradient", "Colors and position, with live preview", NULL, SR_ACTION, 0};
+    if (sceKernelIsNeoMode() == 1) rows[k++] = (SetRow){tr(S_NEO_ROW), tr(S_NEO_ROW_DESC), NULL, SR_SWITCH, set_neo};
+    return k;
 }
 // The Pro mode on or off. The engine sizes its buffers when it starts: it changes at the next start.
 static void neo_switch(void) {
@@ -405,6 +420,46 @@ static void custom_theme_page(void) {
     settings_save();
     say("settings: custom theme #%06X, saturation %d %%, black %d", (unsigned)set_custom_rgb, set_custom_sat,
         set_custom_dark);
+}
+
+// The background gradient's page: 7 fields (Color 1 R/G/B, Color 2 R/G/B, Position 0-359) with Up/Down focus and
+// Left/Right to adjust, faster while held, same pattern as custom_theme_page. Every change redraws the gradient
+// itself at once via ui_set_background. Circle/Options keeps it and leaves.
+static void gradient_settings_page(void) {
+    enum { GR_C1R, GR_C1G, GR_C1B, GR_C2R, GR_C2G, GR_C2B, GR_POS, GR_N };
+    SetPad pad;
+    setpad_reset(&pad);
+    int f = 0;
+    for (;;) {
+        uint32_t p = setpad_read(&pad);
+        if (p & ORBIS_PAD_BUTTON_UP) f = f > 0 ? f - 1 : 0;
+        if (p & ORBIS_PAD_BUTTON_DOWN) f = f < GR_N - 1 ? f + 1 : GR_N - 1;
+        int dir = (p & ORBIS_PAD_BUTTON_RIGHT) ? 1 : (p & ORBIS_PAD_BUTTON_LEFT) ? -1 : 0;
+        if (dir) {
+            double held = now() - pad.start;   // (one at a time, then 4, then 12 after two seconds held)
+            int step = held < 1.0 ? 1 : held < 2.2 ? 4 : 12;
+            if (f == GR_POS) {
+                int v = set_bg_pos + dir * step;
+                v %= 360;
+                if (v < 0) v += 360;
+                set_bg_pos = v;
+            } else {
+                int32_t* c = f < GR_C2R ? &set_bg_c1 : &set_bg_c2;
+                int sh = 16 - 8 * (f % 3), v = (int)(*c >> sh & 255) + dir * step;
+                v = v < 0 ? 0 : v > 255 ? 255 : v;
+                *c = (*c & ~(0xFF << sh)) | v << sh;
+            }
+            ui_set_background(1, set_bg_c1, set_bg_c2, set_bg_pos);
+        }
+        if (p & (ORBIS_PAD_BUTTON_CIRCLE | ORBIS_PAD_BUTTON_OPTIONS)) {
+            if (p & ORBIS_PAD_BUTTON_OPTIONS) set_exit = 1;
+            break;
+        }
+        draw_gradient_settings(set_bg_c1, set_bg_c2, set_bg_pos, f);
+        present();
+    }
+    settings_save();
+    say("settings: background gradient #%06X -> #%06X at %d deg", (unsigned)set_bg_c1, (unsigned)set_bg_c2, set_bg_pos);
 }
 
 // The themes over the App page, in two columns with a dot of each one's colour; the page takes each one's colours as
@@ -514,11 +569,12 @@ static void font_color_page(void) {
 static void app_page(void) {
     int focus = 0;
     while (!set_exit) {
-        SetRow rows[8];
+        SetRow rows[10];
         char lv[96], av[96], fc[32];
         int n = app_rows(rows, lv, av, fc, sizeof(lv));
         int k = page_run(tr(S_SETTINGS), tr(S_OPT_APP), rows, n, &focus, NULL);
         if (k < 0) return;
+        int r_grad = set_bg_mode ? 8 : -1, r_neo = set_bg_mode ? 9 : 8;   // (app_rows: in this order, when present)
         if (k == 0) ui_lang_menu();
         else if (k == 1) asr_lang_menu();
         else if (k == 2) theme_menu();
@@ -528,7 +584,9 @@ static void app_page(void) {
         else if (k == 6) {
             font_color_page();
         }
-        else if (k == 7) neo_switch();
+        else if (k == 7) { set_bg_mode = !set_bg_mode; ui_set_background(set_bg_mode, set_bg_c1, set_bg_c2, set_bg_pos); settings_save(); }
+        else if (k == r_grad) gradient_settings_page();
+        else if (k == r_neo && sceKernelIsNeoMode() == 1) neo_switch();
     }
 }
 
@@ -681,8 +739,8 @@ static void api_page(void) {
         SetRow rows[7];
         int n = 0, r_addr = -1, r_key = -1, r_new = -1, r_qr = -1;
         int start = api_autostart();
-        rows[n++] = (SetRow){"API enabled now", "Allow connections to DarkGarlic", NULL, SR_SWITCH, on};
-        rows[n++] = (SetRow){tr(S_API_AUTOSTART), "Turn the API on when DarkGarlic opens", NULL, SR_SWITCH, start};
+        rows[n++] = (SetRow){"API enabled now", "Allow connections to vampyre", NULL, SR_SWITCH, on};
+        rows[n++] = (SetRow){tr(S_API_AUTOSTART), "Turn the API on when vampyre opens", NULL, SR_SWITCH, start};
         r_addr = n, rows[n++] = (SetRow){tr(S_API_ADDRESS), NULL, addr, SR_INFO, 0};
         int r_ks = n;
         rows[n++] = (SetRow){tr(S_API_KEY_SWITCH), tr(S_API_KEY_DESC), NULL, SR_SWITCH, has};

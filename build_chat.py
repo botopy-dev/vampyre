@@ -53,10 +53,10 @@ elif B27:
     TITLE, VERSION, TITLE_ID, SUFFIX = "Garlic LLM 27B", "1.22", "PSAI00027", "27"
     REMOTE = "/data/pkg/Garlic-LLM-27B.pkg"
 else:
-    TITLE, VERSION, TITLE_ID, SUFFIX = "DarkGarlic LLM", "1.22", "PSAI00001", "01"
+    TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre", "1.22", "PSAI00001", "01"
     REMOTE = "/data/pkg/Garlic-LLM.pkg"
 if "--test" in sys.argv:
-    TITLE, TITLE_ID, SUFFIX = TITLE.replace("Garlic LLM", "Garlic LLM test"), "PSAI00009", "09"
+    TITLE, TITLE_ID, SUFFIX = (TITLE.replace("Garlic LLM", "Garlic LLM test") if "Garlic LLM" in TITLE else TITLE + " test"), "PSAI00009", "09"
     REMOTE = "/data/pkg/Garlic-LLM-test.pkg"
     if B27:   # (its own test title, so the 9B's test app stays installed)
         TITLE_ID, SUFFIX, REMOTE = "PSAI00029", "29", "/data/pkg/Garlic-LLM-27B-test.pkg"

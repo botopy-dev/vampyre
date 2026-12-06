@@ -10,7 +10,7 @@ static int mid(const Font* f, int cy) { return cy - f->ascent * 13 / 20; }
 static void set_header(const char* sub) {
     draw_image(&logo_s, 64, (HEADER_H - logo_s.h) / 2 - 2, 255);
     int tx = 64 + (logo_s.w ? logo_s.w + 14 : 0), top = (HEADER_H - font_big.line) / 2, base = top + font_big.ascent;
-    tx = draw_str(&font_big, tx, top, dark_brand ? "DarkGarlic" : "Garlic", 0xFFFFFF);
+    tx = draw_str(&font_big, tx, top, dark_brand ? "vampyre" : "Garlic", 0xFFFFFF);
     if (!dark_brand) tx = draw_str(&font_big, tx + font_big.space, top, "LLM", C_ACCENT_HI);
     if (sub) {   // (another size of type: lined up on the same baseline, not on the centre of its line)
         int cap = font_big.ascent * 7 / 10;
@@ -288,6 +288,85 @@ void draw_custom_theme(uint32_t rgb, int sat, int dark, int focus, const char* t
     if (toast && toast_alpha > 0) draw_toast(toast, toast_alpha, 0);
 }
 
+// The background gradient's 7 sliders (two colours' R/G/B, then position in degrees). The real preview is the
+// screen itself behind this panel (make_background already redrew bg with the gradient before this is called), so
+// the panel only needs small swatches, not a mock-up.
+void draw_gradient_settings(int32_t c1, int32_t c2, int pos, int focus) {
+    draw_background();
+    set_header(tr(S_SETTINGS));
+    int rtl = lang_rtl(ui_lang);
+    const int w = 1240, x = (SCREEN_W - w) / 2, pv_w = 330, rw = w - pv_w - 30, row_h = 84;
+    const char* title = "Background gradient";
+    int y = HEADER_H + 46;
+    draw_str(&font_big, rtl ? x + w - str_width(&font_big, title) : x, y, title, 0xFFFFFF);
+    y += font_big.line + 26;
+    int rx = rtl ? x + pv_w + 30 : x, px = rtl ? x : x + rw + 30, top = y;
+    const char* labels[7] = {"Color 1 red", "Color 1 green", "Color 1 blue", "Color 2 red", "Color 2 green",
+                             "Color 2 blue", "Position"};
+    for (int i = 0; i < 7; i++, y += row_h) {
+        int fo = i == focus, cy = y + (row_h - 12) / 2;
+        raised(rx, y, rw, row_h - 12, 18, fo ? C_SURFACE_HI : C_SURFACE, fo);
+        uint32_t lc = fo ? 0xFFFFFF : C_TEXT;
+        if (rtl) draw_str(&font, rx + rw - 36 - str_width(&font, labels[i]), mid(&font, cy), labels[i], lc);
+        else draw_str(&font, rx + 36, mid(&font, cy), labels[i], lc);
+        int is_pos = i == 6, vmax = is_pos ? 359 : 255;
+        int v = is_pos ? pos : (int)((i < 3 ? c1 : c2) >> (16 - 8 * (i % 3)) & 255);
+        char num[16];
+        snprintf(num, sizeof(num), is_pos ? "%d\xC2\xB0" : "%d", v);   // (position: a degree sign, UTF-8)
+        int t0 = rtl ? rx + 150 : rx + 250, t1 = rtl ? rx + rw - 250 : rx + rw - 150, tw = t1 - t0;
+        th_skip = 1;
+        for (int k = 0; k < tw; k++) {
+            float u = (float)k / (tw - 1);
+            if (rtl) u = 1 - u;
+            uint32_t col;
+            if (is_pos) {   // the gradient itself, at this position, so the slider previews the direction too
+                uint32_t rgb1 = (uint32_t)c1, rgb2 = (uint32_t)c2;
+                int rr = (int)((rgb1 >> 16 & 255) + ((int)(rgb2 >> 16 & 255) - (int)(rgb1 >> 16 & 255)) * u);
+                int gg = (int)((rgb1 >> 8 & 255) + ((int)(rgb2 >> 8 & 255) - (int)(rgb1 >> 8 & 255)) * u);
+                int bb = (int)((rgb1 & 255) + ((int)(rgb2 & 255) - (int)(rgb1 & 255)) * u);
+                col = (uint32_t)rr << 16 | (uint32_t)gg << 8 | (uint32_t)bb;
+            } else {
+                int base = i < 3 ? (int)c1 : (int)c2, ch = i % 3;
+                int rr = ch == 0 ? (int)(u * 255 + .5f) : base >> 16 & 255;
+                int gg = ch == 1 ? (int)(u * 255 + .5f) : base >> 8 & 255;
+                int bb = ch == 2 ? (int)(u * 255 + .5f) : base & 255;
+                col = (uint32_t)rr << 16 | (uint32_t)gg << 8 | (uint32_t)bb;
+            }
+            int top_y = cy - 7, hh = 14;
+            if (k < 7 || k >= tw - 7) {
+                int e = k < 7 ? 7 - k : k - (tw - 8);
+                int cut = 7 - (int)sqrtf((float)(49 - e * e));
+                top_y += cut, hh -= 2 * cut;
+            }
+            fill(t0 + k, top_y, 1, hh, col);
+        }
+        th_skip = 0;
+        rrect_line(t0 - 1, cy - 8, tw + 2, 16, 8, 1, C_LINE_HI, 255);
+        float u = (float)v / vmax;
+        int kx = rtl ? t1 - (int)(u * tw) : t0 + (int)(u * tw);
+        circle((float)kx, (float)cy, fo ? 15 : 13, 0, 0xFFFFFF, 255);
+        circle((float)kx, (float)cy, fo ? 15 : 13, 2, fo ? C_ACCENT_HI : C_LINE_HI, 255);
+        int nw = str_width(&font, num);
+        draw_str(&font, rtl ? rx + 36 : rx + rw - 36 - nw, mid(&font, cy), num, fo ? 0xFFFFFF : C_TEXT_DIM);
+    }
+    int ch = 7 * row_h - 12;
+    raised(px, top, pv_w, ch, 22, C_PANEL, 0);
+    int sq = pv_w - 80, sx = px + 40;
+    th_skip = 1;
+    rrect(sx, top + 40, sq, 140, 18, (uint32_t)c1, 255);
+    th_skip = 0;
+    rrect_line(sx, top + 40, sq, 140, 18, 1, 0xFFFFFF, 60);
+    draw_str(&font_small, sx, top + 40 + 140 + 16, "Color 1", C_TEXT_DIM);
+    th_skip = 1;
+    rrect(sx, top + 230, sq, 140, 18, (uint32_t)c2, 255);
+    th_skip = 0;
+    rrect_line(sx, top + 230, sq, 140, 18, 1, 0xFFFFFF, 60);
+    draw_str(&font_small, sx, top + 230 + 140 + 16, "Color 2", C_TEXT_DIM);
+    draw_str(&font_small, sx, top + 420, "The screen behind this panel is the live preview.", C_TEXT_DIM);
+    Hint fh[] = {{BTN_LEFTRIGHT, S_SET_ADJUST}, {BTN_CIRCLE, S_SET_BACK}};
+    draw_footer(fh, 2, NULL);
+}
+
 // A real hue/saturation wheel. The wheel's pixels only change when brightness changes, so cursor movement is cheap.
 void draw_font_color_picker(float hue, float sat, float value) {
     enum { W = 340, R = W / 2 };
@@ -330,7 +409,7 @@ void draw_font_color_picker(float hue, float sat, float value) {
     raised(right, py + 170, 550, 278, 22, C_SURFACE, 0);
     draw_str(&font_small, right + 28, py + 190, "LIVE PREVIEW", C_TEXT_DIM);
     uint32_t color = ui_color_hsv(hue, sat, value);
-    draw_str(&font_big, right + 28, py + 240, "DarkGarlic", color);
+    draw_str(&font_big, right + 28, py + 240, "vampyre", color);
     draw_str(&font, right + 28, py + 310, "The quick brown fox jumps", color);
     th_skip = 1;
     rrect(right + 28, py + 388, 96, 28, 14, color, 255);

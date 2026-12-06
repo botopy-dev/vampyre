@@ -9,6 +9,7 @@
 // The model weights live in /data (see model.idx), or other weights for the same model in a folder of the models
 // folder (models.h, chosen at start); GPU code, tokenizer and fonts are in the package's assets.
 
+#include <immintrin.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -161,6 +162,11 @@ static int video_init(void) {
 
 static void present(void) {
     memcpy(fb[cur], back, SCREEN_W * SCREEN_H * 4);
+    // fb[] is write-combined (type 3): the CPU's stores can still sit in the WC buffers, unordered, when the memcpy
+    // returns. Without draining them first the video-out hardware can start scanning out a flip before some of the
+    // frame's own bytes have actually reached memory, seen as a brief flicker of whatever was there before (often
+    // at the trailing/right side, the last bytes the copy touches). sfence orders and drains them before the flip.
+    _mm_sfence();
     sceVideoOutSubmitFlip(video, cur, ORBIS_VIDEO_OUT_FLIP_VSYNC, frame);
     for (;;) {
         OrbisVideoOutFlipStatus st;
@@ -2706,13 +2712,16 @@ static void model_choose(void) {
     }
     say("models: %d in %s; chosen last: %s", n - 1, MODELS_DIR, last[0] ? last : "the built-in model");
     uint32_t prev = read_buttons();   // (a button still down from the home screen is not a choice)
-    for (;;) {
-        uint32_t pressed = newly_pressed(&prev);
-        if ((pressed & ORBIS_PAD_BUTTON_UP) && sel > 0) sel--;
-        if ((pressed & ORBIS_PAD_BUTTON_DOWN) && sel < n - 1) sel++;
-        if (pressed & ORBIS_PAD_BUTTON_CROSS) break;
-        draw_models(name_p, note_p, n, sel);
-        present();
+    if (n == 2) sel = 1;   // the one model folder there is: start it at once, no chooser screen to sit through
+    else {
+        for (;;) {
+            uint32_t pressed = newly_pressed(&prev);
+            if ((pressed & ORBIS_PAD_BUTTON_UP) && sel > 0) sel--;
+            if ((pressed & ORBIS_PAD_BUTTON_DOWN) && sel < n - 1) sel++;
+            if (pressed & ORBIS_PAD_BUTTON_CROSS) break;
+            draw_models(name_p, note_p, n, sel);
+            present();
+        }
     }
     if (!sel) {
         say("models: the built-in model");
@@ -3103,6 +3112,7 @@ int main(void) {
     }
     ui_chat_style(set_font_family, set_font_size, set_font_color);
     theme_set(set_theme);                 // (the loading screen already in the theme; the web chat's colours)
+    ui_set_background(set_bg_mode, set_bg_c1, set_bg_c2, set_bg_pos);   // (the custom gradient, if chosen)
     sceSystemServiceHideSplashScreen();   // the system shows pic1.png until the app says it is drawing
     say("video and fonts ready; system RAM free %u KiB", flex_kib());
     ts_init();
@@ -3110,7 +3120,7 @@ int main(void) {
     if (dual && !dual_get()) dual_first();   // (the package with both models, the first time)
 #endif
     model_choose();   // (only if the models folder has another model for it)
-    ui_set_brand(strstr(MODEL_SHOWN, "DarkGarlic") != NULL || strstr(MODEL_SHOWN, "Abliterated") != NULL);
+    ui_set_brand(strstr(MODEL_SHOWN, "vampyre") != NULL || strstr(MODEL_SHOWN, "DarkGarlic") != NULL || strstr(MODEL_SHOWN, "Abliterated") != NULL);
     loading((void*)tr(S_PREPARING), 0.0f, NULL);
     size_t tsize;
     uint8_t* tdata = read_all(ASSETS "/tokenizer.bin", &tsize);

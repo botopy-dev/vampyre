@@ -150,6 +150,9 @@ void ui_theme_ex(int32_t accent, float sat, int dark);
 // The interface's own colours by name, as the theme draws them, for the web chat (api.c's GET /garlic/ui): fills
 // names[] and rgb[] (0xRRGGBB, at most max) and returns how many
 int ui_theme_palette(const char** names, uint32_t* rgb, int max);
+// The app's background: 0 the current theme's own, 1 a custom two-colour gradient (c1 to c2, 0xRRGGBB) at pos
+// degrees (0 left to right, 90 top to bottom, continuing around). Redraws the background at once, like ui_theme_ex.
+void ui_set_background(int mode, int32_t c1, int32_t c2, int pos);
 
 // ---- (1.21) Settings (OPTIONS): pages of rows, as in Garlic Imagine ----
 // A row opens a page (a chevron), is a choice (its value; Cross opens a list), a switch, an action, or a line of
@@ -173,6 +176,7 @@ void draw_theme_menu(const char* title, const char* const* items, const uint32_t
 // The Custom theme: rgb, saturation (0-100), black background; focus 0-3 the sliders Red, Green, Blue and Saturation,
 // 4 the black background, 5 the colour code
 void draw_custom_theme(uint32_t rgb, int sat, int dark, int focus, const char* toast, float toast_alpha);
+void draw_gradient_settings(int32_t c1, int32_t c2, int pos, int focus);
 uint32_t ui_color_hsv(float hue, float sat, float value);
 void ui_color_to_hsv(uint32_t rgb, float* hue, float* sat, float* value);
 void draw_font_color_picker(float hue, float sat, float value);

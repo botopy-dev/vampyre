@@ -324,6 +324,13 @@ static int load_kernels(Engine* e, const char* dir) {
         say("SWAR products: %s", off ? "4 tokens a read (/data/garlic_lotes.txt)" : n8 ? "8 tokens a read, the rest 4"
                                                                                       : "4 tokens a read (kernels.bin)");
     }
+    {   // /data/garlic_prof.txt = 1: say() logs each decode submission's GPU time against its CPU wall time
+        size_t fs;
+        char* pf = (char*)read_file("/data/garlic_prof.txt", &fs);
+        e->prof = pf && fs && pf[0] == '1';
+        free(pf);
+        if (e->prof) say("profiling: on (/data/garlic_prof.txt)");
+    }
     if (e->cpu_embed) {
         e->k_mv3 = kernel(e, "matvec_q3i");
         e->k_mv38 = kernel(e, "matvec_q3i8");
@@ -1713,6 +1720,7 @@ int engine_run(Engine* e, const uint32_t* tokens, int n, int pos0, float tempera
     }
     for (int i0 = 0; i0 < n; i0 += STEPS_PER_SUBMIT) {
         int i1 = i0 + STEPS_PER_SUBMIT < n ? i0 + STEPS_PER_SUBMIT : n;
+        uint64_t t_wall0 = e->prof ? sceKernelReadTsc() : 0;
         begin(e);
         if (e->cpu_embed)
             for (int i = i0; i < i1; i++)
@@ -1721,6 +1729,11 @@ int engine_run(Engine* e, const uint32_t* tokens, int n, int pos0, float tempera
         for (int i = i0; i < i1; i++) step(e, pos0 + i, tokens[i], (uint32_t)(i - i0), i == n - 1, inv_temp, seed);
         if (submit(e)) return -1;
         gpu += e->last_gpu_seconds;
+        if (e->prof) {   // GPU time (already tracked) against this submission's own CPU wall time (encode + wait)
+            double wall = (double)(sceKernelReadTsc() - t_wall0) / (double)e->tsc_freq, ntok = i1 - i0;
+            say("profile: decode %d tok: %.2f ms wall, %.2f ms GPU, %.2f ms CPU/overhead (%.2f ms/tok)",
+                (int)ntok, wall * 1e3, e->last_gpu_seconds * 1e3, (wall - e->last_gpu_seconds) * 1e3, wall * 1e3 / ntok);
+        }
     }
     e->last_gpu_seconds = gpu;
     e->last_row = *(volatile uint32_t*)(uintptr_t)e->last;

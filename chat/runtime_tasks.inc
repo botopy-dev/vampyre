@@ -106,7 +106,7 @@ static int schedule_request(const char* text) {
         schedule_due = now() + seconds;
         int saved = schedule_save();
         char note[200];
-        snprintf(note, sizeof(note), "Task scheduled every %d seconds while DarkGarlic is open. Circle stops it. %s", seconds,
+        snprintf(note, sizeof(note), "Task scheduled every %d seconds while vampyre is open. Circle stops it. %s", seconds,
                  saved ? "Saved for restart. Busy runs do not overlap." : "Could not save; this session only.");
         Msg* m = msg_new(MSG_NOTE);
         msg_append(m, note, strlen(note));

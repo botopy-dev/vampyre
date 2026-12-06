@@ -373,6 +373,10 @@ typedef struct {
     uint32_t init_state[256];
     uint64_t tsc_freq;
     double last_gpu_seconds;
+    // Per-token speed profiling (/data/garlic_prof.txt = 1): say() logs each decode submission's GPU time against its
+    // CPU wall time (encode + the wait itself), so a real slowdown shows which side it is on before anything's
+    // touched to fix it. Off by default (it is a log line per batch of STEPS_PER_SUBMIT tokens, not free).
+    int prof;
     uint64_t state_buf, state_buf_size;   // fallback GPU state cache when speech work memory is absent
     char error[160];
     Asr asr;
