@@ -3,7 +3,7 @@
 when it starts, and requests to its API (turned on in the app's settings).
 
   python pc/console_9b64.py upload         build/chat/*PSAI00009*.pkg (python build_chat.py --test) to
-                                           /data/pkg/Garlic-LLM-9b64k.pkg; install it with
+                                           /data/pkg/vampyre-9b64k.pkg; install it with
                                            GoldHEN's package installer
   python pc/console_9b64.py kvtest [--noblock] [--waves=N]
          the context tests at the next start (chat/main.c kv_split_test: a speed test, then recall and speed at 4.5K,
@@ -72,10 +72,10 @@ def cmd_upload():
         sys.exit("no test package in build/chat (python build_chat.py --test)")
     ftp = b.ps4_ftp(timeout=60)
     with open(pkgs[-1], "rb") as f:
-        ftp.storbinary("STOR /data/pkg/Garlic-LLM-9b64k.pkg", f, blocksize=1 << 20)
+        ftp.storbinary("STOR /data/pkg/vampyre-9b64k.pkg", f, blocksize=1 << 20)
     ftp.quit()
-    print(f"/data/pkg/Garlic-LLM-9b64k.pkg: {pkgs[-1].stat().st_size / 2**20:.0f} MiB; install it from GoldHEN's "
-          "package installer (it replaces Garlic LLM test, PSAI00009)")
+    print(f"/data/pkg/vampyre-9b64k.pkg: {pkgs[-1].stat().st_size / 2**20:.0f} MiB; install it from GoldHEN's "
+          "package installer (it replaces vampyre test, PSAI00009)")
 
 
 def cmd_kvtest():
@@ -91,7 +91,7 @@ def cmd_kvtest():
         drop(ftp, MARKER)
     ftp.quit()
     print("ready: context tests at the next start" + (", without the second block (32K)" if "--noblock" in sys.argv
-                                                      else "") + "; start Garlic LLM test, wait for the last recall "
+                                                      else "") + "; start vampyre test, wait for the last recall "
           "answer, then: report")
 
 

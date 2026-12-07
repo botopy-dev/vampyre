@@ -1,16 +1,16 @@
-"""Build Garlic LLM (chat/*.c + MicroPython + chat/assets) as a fake PKG with the OpenOrbis toolchain (see build.py).
+"""Build vampyre (chat/*.c + MicroPython + chat/assets) as a fake PKG with the OpenOrbis toolchain (see build.py).
 
-Run: python build_chat.py           -> build/chat/IV0000-PSAI00001_00-PS4LOCALAICHAT01.pkg ("Garlic LLM 9B", Qwen3.5-9B)
-     python build_chat.py --4b      -> "Garlic LLM 4B" (PSAI00002), a second app that installs next to the first
-     python build_chat.py --27b     -> "Garlic LLM 27B" (PSAI00027): Ternary Bonsai 2.5 27B (chat/assets_27b,
+Run: python build_chat.py           -> build/chat/IV0000-PSAI00001_00-PS4LOCALAICHAT01.pkg ("vampyre 9B", Qwen3.5-9B)
+     python build_chat.py --4b      -> "vampyre 4B" (PSAI00002), a second app that installs next to the first
+     python build_chat.py --27b     -> "vampyre 27B" (PSAI00027): Ternary Bonsai 2.5 27B (chat/assets_27b,
                                        pc/convert_27b.py), without voice or dictation (GARLIC_27B), with
                                        FLEX_MIB_27B of flexible memory: everything else goes to the model
      --upload                       -> also copies the package to the console (/data/pkg/), see PS4_IP in build.py
      --full                         -> the all-in-one package, with the weights inside: models/<file> goes to
                                        /app0/models, where the app looks first (chat/engine.c weights_locate)
-     --test                         -> "Garlic LLM test" (PSAI00009): the same program under its own title, so it
-                                       installs next to Garlic LLM and leaves it as it is (a start test on a console)
-     --dual                         -> the package with both models: "Garlic LLM" (PSAI00001, as the 9B, which it
+     --test                         -> "vampyre test" (PSAI00009): the same program under its own title, so it
+                                       installs next to vampyre and leaves it as it is (a start test on a console)
+     --dual                         -> the package with both models: "vampyre" (PSAI00001, as the 9B, which it
                                        replaces), the 9B's program as eboot.bin and the 27B's as eboot27.bin
                                        (--lean), both with DUAL_FLEX, the 27B's own files in assets/27b; the app starts
                                        the model chosen last and switches in Settings or for an API request
@@ -47,19 +47,19 @@ DUAL = "--dual" in sys.argv
 if DUAL and (B27 or "--4b" in sys.argv):
     sys.exit("--dual is the package with the 9B and the 27B: not with --27b or --4b")
 if "--4b" in sys.argv:
-    TITLE, VERSION, TITLE_ID, SUFFIX = "Garlic LLM 4B", "1.17", "PSAI00002", "02"
-    REMOTE = "/data/pkg/Garlic-LLM-4B.pkg"
+    TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre 4B", "1.17", "PSAI00002", "02"
+    REMOTE = "/data/pkg/vampyre-4b.pkg"
 elif B27:
-    TITLE, VERSION, TITLE_ID, SUFFIX = "Garlic LLM 27B", "1.22", "PSAI00027", "27"
-    REMOTE = "/data/pkg/Garlic-LLM-27B.pkg"
+    TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre 27B", "1.22", "PSAI00027", "27"
+    REMOTE = "/data/pkg/vampyre-27b.pkg"
 else:
     TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre", "1.22", "PSAI00001", "01"
-    REMOTE = "/data/pkg/Garlic-LLM.pkg"
+    REMOTE = "/data/pkg/vampyre.pkg"
 if "--test" in sys.argv:
-    TITLE, TITLE_ID, SUFFIX = (TITLE.replace("Garlic LLM", "Garlic LLM test") if "Garlic LLM" in TITLE else TITLE + " test"), "PSAI00009", "09"
-    REMOTE = "/data/pkg/Garlic-LLM-test.pkg"
+    TITLE, TITLE_ID, SUFFIX = TITLE + " test", "PSAI00009", "09"
+    REMOTE = "/data/pkg/vampyre-test.pkg"
     if B27:   # (its own test title, so the 9B's test app stays installed)
-        TITLE_ID, SUFFIX, REMOTE = "PSAI00029", "29", "/data/pkg/Garlic-LLM-27B-test.pkg"
+        TITLE_ID, SUFFIX, REMOTE = "PSAI00029", "29", "/data/pkg/vampyre-27b-test.pkg"
 FULL = "--full" in sys.argv
 # Flexible memory declared in the program (MiB), or None for the kernel's defaults (448 MiB flexible, no extended
 # memory). The 9B keeps the 448 MiB it always had: the dictation's weights (Parakeet or Nemotron, ~339 MiB), which

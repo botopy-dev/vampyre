@@ -1,4 +1,4 @@
-// Garlic LLM, the 27B: several tokens a pass with the model's own MTP head (Ternary Bonsai 2.5 27B's blk.64, in
+// vampyre, the 27B: several tokens a pass with the model's own MTP head (Ternary Bonsai 2.5 27B's blk.64, in
 // ternary: pc/convert_27b.py --mtp). Included at the end of engine.c in the 27B build, in place of the 9B's
 // engine_spec.inc: the same functions for main.c and api_run.inc (spec_active, engine_spec_step, spec_stats, ...).
 // Only with the whole model (a second block of GPU memory, engine_view.inc), the head's section in the weights file

@@ -1,4 +1,4 @@
-// Garlic LLM (the 9B): speculative decoding with Qwen3.5's own MTP head.
+// vampyre (the 9B): speculative decoding with Qwen3.5's own MTP head.
 // Included at the end of engine.c with GARLIC_SPEC (uses its dispatch / submit / swar_mm). Text chat only: the head,
 // its table of draft rows and its cache live in T3's weights memory, which only voice mode uses (spec_load lends it;
 // t3 weights are read again when voice mode starts, main.c). With a second block of GPU memory the table is the

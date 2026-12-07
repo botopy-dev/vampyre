@@ -1,12 +1,12 @@
-// ---- Garlic's voice: its replies spoken with Chatterbox Multilingual, T3 + S3Gen on the GPU ---------------------
-// Included in main.c. While Garlic writes, its reply is cut into pieces (speech_text.c); each piece goes through
+// ---- vampyre's voice: its replies spoken with Chatterbox Multilingual, T3 + S3Gen on the GPU ---------------------
+// Included in main.c. While vampyre writes, its reply is cut into pieces (speech_text.c); each piece goes through
 // T3 (text tokens -> speech tokens, one per GPU submission) and S3Gen + HiFT (-> 24 kHz audio, a few submissions),
 // and its samples are queued for playback (audio_out.c). The GPU does one unit of work at a time: a token of the
 // language model, or a step of the voice, whichever the audio needs first. On screen, only the words already
 // spoken (as the audio plays), drawn by the voice screen's own thread (main.c). Memory: S3Gen's weights borrow the
 // second half of the language model's context (4096 tokens in voice mode; with the TurboQuant cache, a spare block
 // and the context stays at 8192) and its work buffers borrow Parakeet's,
-// which is idle while Garlic speaks.
+// which is idle while vampyre speaks.
 
 #include "audio_out.h"
 #include "speech_text.h"
@@ -107,7 +107,7 @@ static int tts_keep(void) { return eng.tq; }
 
 // Voice mode on: lend the second half of the context to S3Gen's weights (a long conversation starts over, as its
 // tokens past the middle are about to be overwritten). With the TurboQuant cache (eng.tq) the lent block is spare
-// memory and the context stays whole (eng.lend_ctx = max_seq). Returns 1 if Garlic can speak.
+// memory and the context stays whole (eng.lend_ctx = max_seq). Returns 1 if vampyre can speak.
 static int tts_enter(void) {
     tts.msg = -1, tts.stage = 0, tts.nsp = 0;
     if (!tts_ready) return 0;
@@ -496,7 +496,7 @@ static void tts_work(void) {
         int cap = tts_fluent >= 2 ? 450 : 300;
         if (max_out > cap) max_out = cap;
         t3_voice(&eng, lang);    // native pronunciation for this language
-        s3g_voice(&eng, lang);   // and its own voice where it has one (Russian, Arabic, Japanese), else Garlic's
+        s3g_voice(&eng, lang);   // and its own voice where it has one (Russian, Arabic, Japanese), else vampyre's
         if (t3_start(&eng, toks, n, max_out, ++tts.seed, 0)) {
             say("voice: T3 failed (%s)", eng.error);
             return;
@@ -564,7 +564,7 @@ static void tts_work(void) {
                 (double)(aout_queued() - aout_played()) / 24000.0);
             tts.lv_sum = 0, tts.lv_n = 0, tts.lim0 = aout_gain(eng.s3.gain);
         }
-        // every voice as loud as Garlic's (S3Voice.gain); the level of each 20 ms frame with speech (above -50 dBFS)
+        // every voice as loud as vampyre's (S3Voice.gain); the level of each 20 ms frame with speech (above -50 dBFS)
         // goes to the log
         aout_gain(eng.s3.gain);
         double g2 = (double)eng.s3.gain * eng.s3.gain;

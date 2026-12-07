@@ -1,4 +1,4 @@
-// Garlic LLM: chat with Qwen3.5 running on the PS4's own GPU, on the TV, with the controller; speech to text with
+// vampyre: chat with Qwen3.5 running on the PS4's own GPU, on the TV, with the controller; speech to text with
 // Parakeet or Nemotron (by the console's language). This file is the console side (screen, controller, microphone, the conversation with the engine);
 // everything that draws is in ui.c.
 //
@@ -412,7 +412,7 @@ static int hist_n, hist_done;
 // sets it to 0.
 static int api_snap_n;
 static void start_turn(const char* user_text);
-// (1.21) Settings (settings.inc) the conversation uses: the instructions (0 Garlic's, 1 one's own, 2 none), how
+// (1.21) Settings (settings.inc) the conversation uses: the instructions (0 vampyre's, 1 one's own, 2 none), how
 // long it may think (THINK_CAPS), the console's language, and whether the keyboard is set up for the interface's
 static int set_prompt, set_think = 1, sys_lang = 1, kb_ready;
 static char own_prompt[2048];
@@ -943,7 +943,7 @@ static int sys_n, sys_pre;
 #define PY_FIX_MSG_TEXT tr(S_PY_FIX_MSG)
 #define PY_FIX_ASK_TEXT tr(S_PY_FIX_ASK)
 
-// The instructions (Settings > Conversation): Garlic's in the interface's language, one's own, or none (0 tokens)
+// The instructions (Settings > Conversation): vampyre's in the interface's language, one's own, or none (0 tokens)
 static int system_ids(uint32_t* ids, int max) {
     const char* text = set_prompt == 1 ? own_prompt : set_prompt == 2 ? "" : SYSTEM_PROMPT_TEXT;
     if (!text[0]) return 0;
@@ -2003,7 +2003,7 @@ static int ask_user(char* out, int max) {
     s.posy = SCREEN_H / 2;
     s.horizontalAlignment = ORBIS_H_CENTER;
     s.verticalAlignment = ORBIS_V_CENTER;
-    s.title = L"Garlic LLM";
+    s.title = L"vampyre";
     s.placeholder = placeholder;
     int r = sceImeDialogInit(&s, NULL);
     if (r < 0) {
@@ -2142,7 +2142,7 @@ static void run_python_once(void) {
         say("python ended: %d %s", py_result, py_result == PY_ERROR ? py_error() : "");
         ui_backdrop_save();
         uint32_t prev = read_buttons();
-        for (;;) {   // the end card: back, again, or ask Garlic to fix the error
+        for (;;) {   // the end card: back, again, or ask vampyre to fix the error
             uint32_t b = read_buttons(), pressed = b & ~prev;
             prev = b;
             if (pressed & (ORBIS_PAD_BUTTON_CROSS | ORBIS_PAD_BUTTON_CIRCLE)) return;
@@ -2210,7 +2210,7 @@ static void run_python(void) {
     asr_reload_bg();   // (it first gives back the screen copies the run may have taken)
 }
 
-// ---- voice mode: hold Square, talk, Garlic answers; only its words are on screen -----------------------------------
+// ---- voice mode: hold Square, talk, vampyre answers; only its words are on screen -----------------------------------
 
 #include "voice_tts.inc"
 
@@ -2219,7 +2219,7 @@ static void run_python(void) {
 // dictation takes 0.5-3 s. Drawn from the same loop, the halo and the thinking dots would move only a few times a
 // second and stand still while a prompt is read. In voice mode this thread draws every frame instead (60 Hz), from a
 // copy of what the main thread publishes after each unit of work; it touches nothing else of the conversation, and
-// the main thread draws nothing while it runs. Garlic's loudness, the words already spoken and the time are read
+// the main thread draws nothing while it runs. vampyre's loudness, the words already spoken and the time are read
 // live, frame by frame.
 static struct {
     OrbisPthreadMutex mu;
@@ -2228,7 +2228,7 @@ static struct {
     unsigned ver;              // bumped by every publish
     int listen;                // the user is talking (VM_LISTEN, with listen_level)
     float listen_level;
-    int busy;                  // Garlic is thinking: the model or the voice has work, or a prompt or dictation is read
+    int busy;                  // vampyre is thinking: the model or the voice has work, or a prompt or dictation is read
     int gen;                   // the model is writing (without the voice: VM_SPEAK while its words come)
     int speak;                 // the voice is on
     int voice_msg, voice_busy; // the reply on screen is the one being spoken / the voice still has work for it
@@ -2295,7 +2295,7 @@ static void* vs_main(void* arg) {
             state = gen ? (len ? VM_SPEAK : VM_THINK) : busy ? VM_THINK : VM_IDLE;
             if (state == VM_SPEAK) level = 0.35f + 0.25f * sinf((float)t * 9);
         }
-        // Garlic's words: while it speaks, only what has been said
+        // vampyre's words: while it speaks, only what has been said
         int n = vmsg && (vbusy || playing) ? spoken_bytes(text, len, sp, nsp, aout_played()) : len;
         char keep = text[n];
         text[n] = 0;
@@ -2387,7 +2387,7 @@ static void voice_mode(void) {
             pos = 0, need_close = 0, view.scroll = 0;
             tts.msg = -1;
         }
-        if (pressed & (ORBIS_PAD_BUTTON_SQUARE | ORBIS_PAD_BUTTON_L2)) {   // talking (□ or L2 held) interrupts Garlic
+        if (pressed & (ORBIS_PAD_BUTTON_SQUARE | ORBIS_PAD_BUTTON_L2)) {   // talking (□ or L2 held) interrupts vampyre
             tts_stop();
             if (generating) finish_turn(0);
             static char text[2048];
@@ -2448,7 +2448,7 @@ static void push_to_talk(void) {
     }
 }
 
-// The console this runs on, first thing in the log: firmware, PS4 Pro or not, memory. Garlic is only tested on one
+// The console this runs on, first thing in the log: firmware, PS4 Pro or not, memory. vampyre is only tested on one
 // console (FW 11.52); with this line a log from any other one says what it was.
 // The memory the program declares (chat/mem/mem_param.c; build_chat.py --flex defines GARLIC_FLEX_MIB for it)
 #ifdef GARLIC_FLEX_MIB
@@ -2903,7 +2903,7 @@ static void ext_own_open(void) {
     uint64_t size = NEO_EXTRA_MIB << 20;
     off_t off = 0;
     void* addr = NULL;
-    if (sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), size, 0x200000, 3 /* WC Garlic */, &off))
+    if (sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), size, 0x200000, 3 /* WC vampyre */, &off))
         return;
     if (sceKernelMapDirectMemory(&addr, size, 0x33 /* CPU + GPU read/write */, 0, off, 0x200000)) {
         sceKernelReleaseDirectMemory(off, size);
@@ -2928,7 +2928,7 @@ static __attribute__((unused)) void ext_block_close(void) {   // and back, befor
 
 #ifndef GARLIC_4B
 #ifndef GARLIC_27B
-#define EXT_TRY_APP "Garlic LLM"   // (the 9B asks for the block too: 64K of context, pc/budget_9b.py)
+#define EXT_TRY_APP "vampyre"   // (the 9B asks for the block too: 64K of context, pc/budget_9b.py)
 #endif
 #include "ext_try.inc"   // the second block's one-try marker
 
@@ -2995,7 +2995,7 @@ static void dual_menu(void) {   // Settings: the model row
 static void dual_switch_api(void) {   // (the main loop: an API request asked for the other model)
     int to = DUAL_SELF == 27 ? 9 : 27;
     char msg[256];
-    snprintf(msg, sizeof(msg), "Garlic is switching to %s: the console restarts the app with it. Try again in about "
+    snprintf(msg, sizeof(msg), "vampyre is switching to %s: the console restarts the app with it. Try again in about "
              "%d seconds.", to == 27 ? DUAL_NAME_27B : DUAL_NAME_9B, DUAL_SWITCH_SECS);
     say("dual: an API request asked for the other model");
     api_refuse_waiting(msg, DUAL_SWITCH_SECS);
@@ -3120,7 +3120,7 @@ int main(void) {
     if (dual && !dual_get()) dual_first();   // (the package with both models, the first time)
 #endif
     model_choose();   // (only if the models folder has another model for it)
-    ui_set_brand(strstr(MODEL_SHOWN, "vampyre") != NULL || strstr(MODEL_SHOWN, "DarkGarlic") != NULL || strstr(MODEL_SHOWN, "Abliterated") != NULL);
+    ui_set_brand(1);   // vampyre, always
     loading((void*)tr(S_PREPARING), 0.0f, NULL);
     size_t tsize;
     uint8_t* tdata = read_all(ASSETS "/tokenizer.bin", &tsize);

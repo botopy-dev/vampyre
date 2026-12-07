@@ -2,7 +2,7 @@
 // Included at the end of engine.c. Reference: pc/s3gen_ref.py; kernels in shaders/s3gen.cl.
 // Memory: the weights (95 MiB, /data/chatterbox-s3gen-mf.bin) go where s3g_load is told (voice mode: the second
 // half of the language model's context, engine_kv_lend); the work buffers in a scratch block (Parakeet's, which is
-// idle while Garlic speaks). A sentence runs as steps (s3g_begin, then s3g_step until it returns -1), so the
+// idle while vampyre speaks). A sentence runs as steps (s3g_begin, then s3g_step until it returns -1), so the
 // screen can be redrawn between them and the first samples can play before the last are made.
 
 #define S3_PAD 32       // zero frames before and after each buffer (the widest conv reaches 25 frames out)

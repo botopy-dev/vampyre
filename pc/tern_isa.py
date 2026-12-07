@@ -1,6 +1,6 @@
 """ISA statistics of the 27B's ternary kernels for the PS4's GPU (gfx701), and an estimate of their time.
 
-Compiles shaders/tern_test.cl with the flags Garlic uses for its kernels (pc/gpu.py CLANG) to assembly, and per
+Compiles shaders/tern_test.cl with the flags vampyre uses for its kernels (pc/gpu.py CLANG) to assembly, and per
 kernel reports:
   - VGPRs, SGPRs, LDS bytes, scratch bytes (must be 0), waves per SIMD (VGPR, SGPR and LDS limits), code bytes;
   - forbidden instructions: FLAT, ds_*_b128, scratch (they hang or corrupt on this GPU);
@@ -8,7 +8,7 @@ kernel reports:
     loop annotations: the chunk loop's blocks once, the table-build loop E / waves times; and per weight;
 then, for the 27B's matrix shapes, an estimate of each matrix's time: the larger of the bandwidth time (bytes at
 BW_GBS), the VALU time (wave-instructions / (18 CUs x 0.8 GHz)) and the LDS time (2 cycles per wave LDS op: the
-tables are laid out without bank conflicts), plus DISPATCH_US. BW_GBS is what Garlic's q4i already reaches; "with
+tables are laid out without bank conflicts), plus DISPATCH_US. BW_GBS is what vampyre's q4i already reaches; "with
 margin" divides by EFFICIENCY for what these kernels do and q4i does not (a barrier per chunk, the table builds,
 the last group's tail).
 
@@ -34,7 +34,7 @@ CLANG = [str(ZIG), "clang", "-x", "cl", "-cl-std=CL1.2", "-cl-no-stdinc", "-targ
 
 # the PS4's GPU (Liverpool, base model)
 CUS, CLOCK_GHZ = 18, 0.8
-BW_GBS = 130.0          # what Garlic's q4i kernels reach (121-137 GB/s of 176)
+BW_GBS = 130.0          # what vampyre's q4i kernels reach (121-137 GB/s of 176)
 DISPATCH_US = 5.0       # a small dispatch with the flush between dispatches (quant_x8: 5.4 us measured)
 EFFICIENCY = 0.8        # a 20 % margin over the ideal
 

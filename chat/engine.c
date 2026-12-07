@@ -1,6 +1,6 @@
 // Qwen3 / Qwen3.5 inference on the PS4 GPU from a native app (the same command packets as pc/gpu.py).
 //
-// One block of Garlic memory (CPU write-combined, GPU read/write) holds everything the GPU touches. Each run builds
+// One block of vampyre memory (CPU write-combined, GPU read/write) holds everything the GPU touches. Each run builds
 // a command buffer: Sony's default state, then for every token ~400 compute dispatches (embed, per layer: norm,
 // q/k/v, q/k norm + RoPE + cache, attention, o, add, norm, gate/up, SiLU x up, down, add; final norm, logits,
 // sample), each followed by CS_PARTIAL_FLUSH and an ACQUIRE_MEM that drops stale L1 / scalar cache lines; then an
@@ -207,7 +207,7 @@ static int reserve_garlic(Engine* e) {
         uint64_t size = m << 20;
         off_t off = 0;
         void* addr = NULL;
-        if (sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), size, ALIGN_2MB, 3 /* WC Garlic */, &off))
+        if (sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), size, ALIGN_2MB, 3 /* WC vampyre */, &off))
             continue;
         if (sceKernelMapDirectMemory(&addr, size, 0x33 /* CPU + GPU read/write */, 0, off, ALIGN_2MB)) {
             sceKernelReleaseDirectMemory(off, size);
@@ -2297,10 +2297,10 @@ int engine_flex_test(Engine* e) {
             if (submit(e) == 0)
                 say("flex: 32 MiB copy in %.2f ms (%.1f GB/s read+write)", e->last_gpu_seconds * 1e3,
                     64.0 * 1.048576e6 / 1e9 / e->last_gpu_seconds / 1e3 * 1e3);
-            begin(e);   // the same inside Garlic memory, for comparison: model weights as the source
+            begin(e);   // the same inside vampyre memory, for comparison: model weights as the source
             dispatch(e, e->k_copy, args(e, "ppu", (uint64_t)(uintptr_t)e->mem, (uint64_t)(uintptr_t)f, m), m / 256, 256);
             if (submit(e) == 0)
-                say("flex: 32 MiB Garlic -> flexible in %.2f ms", e->last_gpu_seconds * 1e3);
+                say("flex: 32 MiB vampyre -> flexible in %.2f ms", e->last_gpu_seconds * 1e3);
         }
         sceKernelMunmap(p, sz);
         return ok_read;

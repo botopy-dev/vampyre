@@ -1786,9 +1786,9 @@ static int letters(St* st, int i) {
         word(b, letter_name(L, c[0]) ? letter_name(L, c[0]) : "");
         return j;
     }
-    // a plain word: copied (Garlic's own name in Cyrillic for Russian: T3 misreads the Latin letters)
-    if (j - i == 6 && !strncmp(s + i, "Garlic", 6) && (L == RU || L == AR || L == JA))
-        put(b, L == RU ? "Гарлик" : L == AR ? "غارليك" : "ガーリック");
+    // a plain word: copied (vampyre's own name in Cyrillic for Russian: T3 misreads the Latin letters)
+    if (j - i == 7 && !strncmp(s + i, "vampyre", 7) && (L == RU || L == AR || L == JA))
+        put(b, L == RU ? "Вампайр" : L == AR ? "فامباير" : "ヴァンパイア");
     else putn(b, s + i, j - i);
     st->century = is_cent;
     return j;

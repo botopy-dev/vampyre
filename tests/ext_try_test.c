@@ -118,7 +118,7 @@ static void marker_tests(const char* dir) {
     FILE* f = fopen(try_path, "rb");
     size_t n = f ? fread(text, 1, sizeof(text) - 1, f) : 0;
     if (f) fclose(f);
-    CHECK(n > 60 && !strncmp(text, "Garlic LLM", 10) && strstr(text, "second block") && text[n - 1] == '\n');
+    CHECK(n > 60 && !strncmp(text, "vampyre", 7) && strstr(text, "second block") && text[n - 1] == '\n');
     CHECK(start(B, RUNS) == 0 && !marker());
     // a marker that cannot be written (no such folder): the start asks for the block all the same, nothing to delete
     int s0 = syncs;

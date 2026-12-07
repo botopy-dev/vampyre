@@ -38,7 +38,7 @@ CHUNK = LOOKAHEAD + 1
 LEFT_CHUNKS = 56 // CHUNK          # left context of 56 frames (sliding window 57)
 D_MIN, D_MAX = -(CHUNK - 1), LEFT_CHUNKS * CHUNK + CHUNK - 1
 N_DIST = D_MAX - D_MIN + 1         # 83 relative distances
-# prompt ids (processor_config.json) of the languages Garlic dictates with this model (its zh-TW prompt, 5, is not
+# prompt ids (processor_config.json) of the languages vampyre dictates with this model (its zh-TW prompt, 5, is not
 # trained: Mandarin is zh-CN)
 PROMPTS = {"ar": 7, "ja-JP": 10, "ko-KR": 14, "zh-CN": 4, "tr-TR": 18, "vi-VN": 33, "es": 3, "en": 0,
            "auto": 101}

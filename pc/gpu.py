@@ -7,10 +7,10 @@ of a console function by name, wait, tsc_freq).
     from gpu import Gpu
     gpu = Gpu(host)
     prog = gpu.program("name")                   # shaders/name.s -> GCN machine code in GPU memory
-    buf = gpu.alloc(4096)                        # GPU-visible memory (Garlic)
+    buf = gpu.alloc(4096)                        # GPU-visible memory (vampyre)
     secs = gpu.run([gpu.dispatch(prog, [*gpu.vsharp(buf, 4096)], groups=2)])
 
-Layout of the Garlic block: command buffer at +0 (4 MiB), small scratch at +0x400000, programs from +0x410000,
+Layout of the vampyre block: command buffer at +0 (4 MiB), small scratch at +0x400000, programs from +0x410000,
 data from +0x600000 (bump allocator).
 """
 
@@ -84,7 +84,7 @@ class Gpu:
     def alloc(self, size, align=256):
         addr = (self.next_data + align - 1) // align * align
         if addr + size > self.end:
-            raise MemoryError(f"Garlic block full ({size} bytes asked)")
+            raise MemoryError(f"vampyre block full ({size} bytes asked)")
         self.next_data = addr + size
         return addr
 

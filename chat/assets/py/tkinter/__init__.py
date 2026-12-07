@@ -1,4 +1,4 @@
-# tkinter for Garlic LLM on the PS4: windows made of Frame / Label / Button / Entry / Canvas / Checkbutton...,
+# tkinter for vampyre on the PS4: windows made of Frame / Label / Button / Entry / Canvas / Checkbutton...,
 # laid out with pack / grid / place, drawn through _garlic and used with the controller: the D-pad moves a
 # highlight between buttons (or sends arrow keys when the program listens to them), X presses, square is the right
 # click, an Entry opens the app's keyboard. messagebox shows a dialog inside the window.

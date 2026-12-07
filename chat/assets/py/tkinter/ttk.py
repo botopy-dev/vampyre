@@ -1,4 +1,4 @@
-# tkinter.ttk for Garlic: the same widgets as tkinter (styles are ignored)
+# tkinter.ttk for vampyre: the same widgets as tkinter (styles are ignored)
 import tkinter as _tk
 _t = _tk.ttk
 Button, Label, Frame, Entry, Checkbutton, Radiobutton = _t.Button, _t.Label, _t.Frame, _t.Entry, _t.Checkbutton, _t.Radiobutton

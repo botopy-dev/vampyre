@@ -1,4 +1,4 @@
-// Garlic LLM user interface (see ui.h). Software rendering into `back` (1920 x 1080, 0x80RRGGBB): a dark,
+// vampyre user interface (see ui.h). Software rendering into `back` (1920 x 1080, 0x80RRGGBB): a dark,
 // blue theme; anti-aliased shapes from signed distances; bitmap fonts from pc/export_chat.py; a small markdown
 // renderer (headings, lists, bold, italics, code, quotes, tables); the chat, the keyboard and the voice screens.
 #include "ui.h"
@@ -2587,8 +2587,7 @@ static void draw_header(const ChatView* v) {
         th_skip = 0;
     }
     int tx = 64 + (logo_s.w ? logo_s.w + 14 : 0);
-    tx = draw_str(&font_big, tx, (HEADER_H - font_big.line) / 2, dark_brand ? "vampyre" : "Garlic", 0xFFFFFF);
-    if (!dark_brand) draw_str(&font_big, tx + font_big.space, (HEADER_H - font_big.line) / 2, "LLM", C_ACCENT_HI);
+    tx = draw_str(&font_big, tx, (HEADER_H - font_big.line) / 2, "vampyre", 0xFFFFFF);
     if (v->show_stats) {   // one row: RAM, CPU and VRAM side by side (no model-name panel to make room for anymore)
         int ram = v->ram_total_mb > 0 ? (v->ram_total_mb - v->ram_free_mb) * 100 / v->ram_total_mb : 0;
         int vram = v->vram_total_mb > 0 ? v->vram_used_mb * 100 / v->vram_total_mb : 0;
@@ -2710,7 +2709,7 @@ static void draw_empty(const ChatView* v) {
     circle(cx, y + logo_l.h / 2, 92, 0, C_ACCENT_HI, 26);
     draw_image(&logo_l, cx - logo_l.w / 2, y, 255);
     y += logo_l.h + 26;
-    const char* title = dark_brand ? "vampyre" : "Garlic LLM";
+    const char* title = "vampyre";
     int x = cx - str_width(&font_big, title) / 2;
     draw_str(&font_big, x, y, title, 0xFFFFFF);
     y += font_big.line + 14;
@@ -2933,7 +2932,7 @@ static void brand_block(int y) {
     circle(cx, y + logo_l.h / 2, 98, 0, C_ACCENT_HI, 22);
     draw_image(&logo_l, cx - logo_l.w / 2, y, 255);
     y += logo_l.h + 28;
-    const char* title = dark_brand ? "vampyre" : "Garlic LLM";
+    const char* title = "vampyre";
     draw_center(&font_big, cx, y, title, 0xFFFFFF);
 }
 

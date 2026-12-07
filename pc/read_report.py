@@ -1,4 +1,4 @@
-"""Garlic LLM's log back from a photo of the TV (Settings > Report and log): finds the QR code, undoes base45 and
+"""vampyre's log back from a photo of the TV (Settings > Report and log): finds the QR code, undoes base45 and
 deflate (chat/report.c) and prints the log, or writes it to a file. Reading a photo needs zxing-cpp
 (pip install zxing-cpp pillow).
 Run: python read_report.py photo.jpg [out.txt]       (also accepts the QR's text itself, starting with GL1:)"""
@@ -21,7 +21,7 @@ def unbase45(s):
 
 def decode_text(t):
     if not t.startswith("GL1:"):
-        raise ValueError("not a Garlic LLM report")
+        raise ValueError("not a vampyre report")
     return zlib.decompress(unbase45(t[4:]), -15).decode("utf-8", "replace")
 
 
@@ -34,7 +34,7 @@ def read_photo(path):
         for r in zxingcpp.read_barcodes(im):
             if r.text.startswith("GL1:"):
                 return r.text
-    raise SystemExit("no Garlic LLM QR code found in the photo")
+    raise SystemExit("no vampyre QR code found in the photo")
 
 
 def main():

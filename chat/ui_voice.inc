@@ -1,13 +1,12 @@
 // Voice mode screen (included at the end of ui.c). A big orb in the middle that breathes when idle, follows your
-// voice while you talk, turns while Garlic thinks and pulses while it speaks; under it, only Garlic's words.
+// voice while you talk, turns while vampyre thinks and pulses while it speaks; under it, only vampyre's words.
 
 void draw_voice_mode(int state, const char* reply, float level, double time) {
     draw_background();
     // header: logo, name, "voice mode" chip
     draw_image(&logo_s, 64, (HEADER_H - logo_s.h) / 2 - 2, 255);
     int tx = 64 + (logo_s.w ? logo_s.w + 14 : 0);
-    tx = draw_str(&font_big, tx, (HEADER_H - font_big.line) / 2, "Garlic", 0xFFFFFF);
-    tx = draw_str(&font_big, tx + font_big.space, (HEADER_H - font_big.line) / 2, "LLM", C_ACCENT_HI);
+    tx = draw_str(&font_big, tx, (HEADER_H - font_big.line) / 2, "vampyre", 0xFFFFFF);
     chip(SCREEN_W - 64, HEADER_H / 2, tr(S_VOICE_MODE), 0xFFFFFF, C_ACCENT_HI, 1.0f, -1);
 
     float cx = SCREEN_W / 2.0f, cy = 360, t = (float)time;
@@ -48,7 +47,7 @@ void draw_voice_mode(int state, const char* reply, float level, double time) {
         draw_center(&font, (int)cx, (int)cy + (int)base + 62 - font.line / 2, line_, C_TEXT_DIM);
     }
 
-    // Garlic's words: the end of the reply, in a calm column
+    // vampyre's words: the end of the reply, in a calm column
     if (reply && reply[0]) {
         static Layout* L;
         const int w = 1400, x = (SCREEN_W - w) / 2, top = (int)(cy + base + 120), bottom = SCREEN_H - FOOTER_H - 24;

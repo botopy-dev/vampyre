@@ -1,4 +1,4 @@
-"""Garlic LLM brand images, drawn here (no external artwork):
+"""vampyre brand images, drawn here (no external artwork):
 
   chat/assets/logo.bin     PIMG: "PIMG", u32 count, per image <HHI (width, height, offset of RGBA bytes); the
                            garlic mark at 48 and 168 px (straight alpha)
@@ -93,7 +93,7 @@ def icon():
     img.alpha_composite(g, (106, 38))
     f = ImageFont.truetype(str(FONT), 66)
     d = ImageDraw.Draw(img)
-    text = "Garlic LLM"
+    text = "vampyre"
     tw = d.textlength(text, font=f)
     d.text(((W - tw) / 2, 372), text, font=f, fill=(255, 255, 255))
     d.rectangle([W / 2 - 40, 462, W / 2 + 40, 466], fill=(63, 169, 245))

@@ -1,4 +1,4 @@
-Garlic LLM
+vampyre
 
 Modelos de lenguaje: Qwen3.5-9B y Qwen3.5-4B (Alibaba Qwen), licencia Apache 2.0. Desde 1.22, los pesos
              cuantizados del 9B están ajustados contra el modelo original.
@@ -33,4 +33,4 @@ Fuentes: Selawik (Microsoft), Noto Sans, Noto Sans Arabic, Noto Sans Symbols / S
          licencias en LICENCIAS_FUENTES.txt.
 Códigos QR: QR Code generator library, Copyright (c) Project Nayuki, licencia MIT.
 Compresión del registro en el informe: sdefl, Copyright (c) 2020-2023 Micha Mettke, licencia MIT.
-Logotipo e icono: dibujados para Garlic LLM (pc/make_brand.py).
+Logotipo e icono: dibujados para vampyre (pc/make_brand.py).

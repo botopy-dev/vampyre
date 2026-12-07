@@ -12,7 +12,7 @@
 #define EXT_TRY_FILE "/data/garlic_ext_try.txt"
 #endif
 #ifndef EXT_TRY_APP
-#define EXT_TRY_APP "Garlic LLM 27B"   // (the name in the marker's text)
+#define EXT_TRY_APP "vampyre 27B"   // (the name in the marker's text)
 #endif
 #ifndef EXT_TRY_SYNC
 #define EXT_TRY_SYNC(f) fsync(f)

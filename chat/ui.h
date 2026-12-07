@@ -1,4 +1,4 @@
-// Garlic LLM user interface: everything that draws (theme, fonts, markdown, chat, keyboard, voice, loading),
+// vampyre user interface: everything that draws (theme, fonts, markdown, chat, keyboard, voice, loading),
 // the chat messages and the on-screen keyboard's logic. No console calls here, so the same code also runs on
 // Windows.
 #pragma once
@@ -243,6 +243,6 @@ void draw_console(const char* text, size_t len, const char* title, int bottom, i
 void draw_run_end(const char* title, const char* error, int stopped);   // card over the last picture
 void draw_run_intro(const char* title, float t);                 // transition from the chat (t 0..1)
 
-// ---- voice mode: talk to Garlic without the chat; only its words are shown ----
+// ---- voice mode: talk to vampyre without the chat; only its words are shown ----
 enum { VM_IDLE, VM_LISTEN, VM_THINK, VM_SPEAK };
 void draw_voice_mode(int state, const char* reply, float level, double time);

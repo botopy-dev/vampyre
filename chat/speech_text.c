@@ -395,8 +395,8 @@ const char* st_lang(const char* s, const char* fallback) {
     if (cyr > latin) return "ru";
     if (greek > latin) return "el";
     // Arabic and Japanese by their letters against the Latin ones, more easily if the reply is already in that
-    // language: an Arabic reply with "Garlic LLM" in it stays Arabic, an English sentence with one Arabic or Japanese
-    // word in it stays English. A kana or a kanji counts as two Latin letters ("Garlic LLM は PS4 で動きます").
+    // language: an Arabic reply with "vampyre" in it stays Arabic, an English sentence with one Arabic or Japanese
+    // word in it stays English. A kana or a kanji counts as two Latin letters ("vampyre は PS4 で動きます").
     int ar_fb = !strcmp(fallback, "ar"), ja_fb = !strcmp(fallback, "ja"), cjk = 2 * (kana + kanji);
     if (arabic && (ar_fb ? 2 * arabic > latin : arabic > latin)) return "ar";
     if (kana && (ja_fb ? 2 * cjk > latin : 2 * cjk > 3 * latin)) return "ja";

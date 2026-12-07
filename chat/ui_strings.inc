@@ -195,27 +195,27 @@ static const char* strings[N_STRINGS][N_LANGS] = {
     [S_OFFLINE] = {"100 % sin conexión", "100% offline", "100% offline", "100% офлайн", "100 % hors ligne",
                    "100 % offline", "بلا إنترنت تمامًا", "完全オフライン", "完全离线", "完全離線", "100% 오프라인"},
     [S_SYSTEM_PROMPT] = {
-        "Eres Garlic LLM, un asistente útil que funciona sin internet en la GPU de una PlayStation 4. "
+        "Eres vampyre, un asistente útil que funciona sin internet en la GPU de una PlayStation 4. "
         "Responde en el idioma del usuario, de forma clara y sin rodeos.",
-        "You are Garlic LLM, a helpful assistant running offline on a PlayStation 4's GPU. Answer in the "
+        "You are vampyre, a helpful assistant running offline on a PlayStation 4's GPU. Answer in the "
         "user's language, clearly and directly.",
-        "Você é o Garlic LLM, um assistente útil que funciona sem internet na GPU de um PlayStation 4. "
+        "Você é o vampyre, um assistente útil que funciona sem internet na GPU de um PlayStation 4. "
         "Responda no idioma do usuário, de forma clara e direta.",
-        "Ты — Garlic LLM, полезный ассистент, который работает без интернета на GPU PlayStation 4. Отвечай на "
+        "Ты — vampyre, полезный ассистент, который работает без интернета на GPU PlayStation 4. Отвечай на "
         "языке пользователя, ясно и по делу.",
-        "Tu es Garlic LLM, un assistant utile qui fonctionne sans Internet sur le GPU d’une PlayStation 4. "
+        "Tu es vampyre, un assistant utile qui fonctionne sans Internet sur le GPU d’une PlayStation 4. "
         "Réponds dans la langue de l’utilisateur, de façon claire et directe.",
-        "Du bist Garlic LLM, ein hilfreicher Assistent, der ohne Internet auf der GPU einer PlayStation 4 läuft. "
+        "Du bist vampyre, ein hilfreicher Assistent, der ohne Internet auf der GPU einer PlayStation 4 läuft. "
         "Antworte in der Sprache des Nutzers, klar und direkt.",
-        "أنت Garlic LLM، مساعد مفيد يعمل دون إنترنت على معالج الرسوميات في جهاز PlayStation 4. "
+        "أنت vampyre، مساعد مفيد يعمل دون إنترنت على معالج الرسوميات في جهاز PlayStation 4. "
         "أجب بلغة المستخدم، بوضوح ومباشرة.",
-        "あなたは Garlic LLM です。PlayStation 4 の GPU 上でインターネットなしで動く、頼りになるアシスタントです。"
+        "あなたは vampyre です。PlayStation 4 の GPU 上でインターネットなしで動く、頼りになるアシスタントです。"
         "ユーザーと同じ言語で、わかりやすく率直に答えてください。",
-        "你是 Garlic LLM，一个在 PlayStation 4 的 GPU 上离线运行的实用助手。请用用户使用的语言回答，清楚直接。",
+        "你是 vampyre，一个在 PlayStation 4 的 GPU 上离线运行的实用助手。请用用户使用的语言回答，清楚直接。",
         // (the model drifts into Simplified characters unless asked for Traditional ones)
-        "你是 Garlic LLM，一個在 PlayStation 4 的 GPU 上離線執行的實用助理。請用使用者的語言回答，清楚直接；"
+        "你是 vampyre，一個在 PlayStation 4 的 GPU 上離線執行的實用助理。請用使用者的語言回答，清楚直接；"
         "用中文回答時，請使用繁體中文。",
-        "당신은 Garlic LLM입니다. 인터넷 없이 PlayStation 4의 GPU에서 실행되는 유용한 어시스턴트입니다. "
+        "당신은 vampyre입니다. 인터넷 없이 PlayStation 4의 GPU에서 실행되는 유용한 어시스턴트입니다. "
         "사용자의 언어로 명확하고 간결하게 답하세요."},
     [S_LOCAL_GPU] = {"GPU local", "local GPU", "GPU local", "локальный GPU", "GPU local", "lokale GPU", "GPU محلي",
                      "ローカルGPU", "本地 GPU", "本機 GPU", "로컬 GPU"},
@@ -259,56 +259,56 @@ static const char* strings[N_STRINGS][N_LANGS] = {
         "我就在这台 PS4 上运行了你的程序，它出现了这个错误：",
         "我就在這台 PS4 上執行了你的程式，它出現了這個錯誤：",
         "이 PS4에서 직접 당신의 프로그램을 실행했는데, 다음 오류로 실패했습니다:"},
-    // "Ask for a fix", the request: lists what Garlic's Python has and what it lacks
+    // "Ask for a fix", the request: lists what vampyre's Python has and what it lacks
     [S_PY_FIX_ASK] = {
-        "Corrígelo para el Python 3 de Garlic (MicroPython): hay turtle, pygame y tkinter adaptados a la tele "
+        "Corrígelo para el Python 3 de vampyre (MicroPython): hay turtle, pygame y tkinter adaptados a la tele "
         "(las flechas, Espacio y Enter van al mando), input(), print(), random, math, time, collections, "
         "itertools, string y copy; no hay numpy, matplotlib, archivos, red ni sonido. Casi siempre el fallo "
         "está en el propio código: busca la causa y corrígela sin quitar nada de lo pedido. Escribe el "
         "programa completo en un solo bloque ```python.",
-        "Fix it for Garlic's Python 3 (MicroPython): it has turtle, pygame and tkinter adapted to the TV "
+        "Fix it for vampyre's Python 3 (MicroPython): it has turtle, pygame and tkinter adapted to the TV "
         "(arrows, Space and Enter are on the controller), input(), print(), random, math, time, collections, "
         "itertools, string and copy; there is no numpy, matplotlib, files, network or sound. The bug is "
         "almost always in the code itself: find the cause and fix it without dropping anything that was asked "
         "for. Write the whole program in a single ```python block.",
-        "Corrija-o para o Python 3 do Garlic (MicroPython): há turtle, pygame e tkinter adaptados à TV (as "
+        "Corrija-o para o Python 3 do vampyre (MicroPython): há turtle, pygame e tkinter adaptados à TV (as "
         "setas, Espaço e Enter ficam no controle), input(), print(), random, math, time, collections, "
         "itertools, string e copy; não há numpy, matplotlib, arquivos, rede nem som. Quase sempre a falha "
         "está no próprio código: encontre a causa e corrija sem tirar nada do que foi pedido. Escreva o "
         "programa completo em um único bloco ```python.",
-        "Исправь её для Python 3 в Garlic (MicroPython): есть turtle, pygame и tkinter для телевизора "
+        "Исправь её для Python 3 в vampyre (MicroPython): есть turtle, pygame и tkinter для телевизора "
         "(стрелки, пробел и Enter — на геймпаде), input(), print(), random, math, time, collections, "
         "itertools, string и copy; нет numpy, matplotlib, файлов, сети и звука. Почти всегда ошибка в самом "
         "коде: найди причину и исправь её, ничего не убирая из того, что просили. Напиши всю программу "
         "целиком в одном блоке ```python.",
-        "Corrige-le pour le Python 3 de Garlic (MicroPython) : il y a turtle, pygame et tkinter adaptés à la "
+        "Corrige-le pour le Python 3 de vampyre (MicroPython) : il y a turtle, pygame et tkinter adaptés à la "
         "télé (les flèches, Espace et Entrée sont sur la manette), input(), print(), random, math, time, "
         "collections, itertools, string et copy ; il n’y a pas de numpy, de matplotlib, de fichiers, de réseau "
         "ni de son. L’erreur est presque toujours dans le code lui-même : trouve la cause et corrige-la sans "
         "rien retirer de ce qui était demandé. Écris le programme complet dans un seul bloc ```python.",
-        "Korrigiere es für das Python 3 von Garlic (MicroPython): Es gibt turtle, pygame und tkinter, angepasst an "
+        "Korrigiere es für das Python 3 von vampyre (MicroPython): Es gibt turtle, pygame und tkinter, angepasst an "
         "den Fernseher (Pfeile, Leertaste und Enter liegen auf dem Controller), input(), print(), random, math, "
         "time, collections, itertools, string und copy; es gibt kein numpy, kein matplotlib, keine Dateien, kein "
         "Netzwerk und keinen Ton. Der Fehler liegt fast immer im Code selbst: Finde die Ursache und behebe sie, "
         "ohne etwas wegzulassen, das verlangt wurde. Schreib das ganze Programm in einen einzigen ```python-Block.",
-        "أصلحه ليعمل على Python 3 في Garlic (MicroPython): تتوفر turtle وpygame وtkinter مهيأة للتلفاز (الأسهم "
+        "أصلحه ليعمل على Python 3 في vampyre (MicroPython): تتوفر turtle وpygame وtkinter مهيأة للتلفاز (الأسهم "
         "والمسافة وEnter على يد التحكم)، وinput() وprint() وrandom وmath وtime وcollections وitertools وstring "
         "وcopy؛ ولا تتوفر numpy ولا matplotlib ولا الملفات ولا الشبكة ولا الصوت. يكون الخطأ غالبًا في الكود "
         "نفسه: ابحث عن السبب وأصلحه دون حذف أي شيء مما طُلب. اكتب البرنامج كاملًا في كتلة ```python واحدة.",
-        "Garlic の Python 3（MicroPython）向けに直してください。テレビ向けに調整した turtle、pygame、tkinter"
+        "vampyre の Python 3（MicroPython）向けに直してください。テレビ向けに調整した turtle、pygame、tkinter"
         "（矢印キー、スペース、Enter はコントローラーにあります）、input()、print()、random、math、time、"
         "collections、itertools、string、copy が使えます。numpy、matplotlib、ファイル、ネットワーク、音はありません。"
         "エラーの原因はほとんどの場合コード自体にあります。原因を見つけて、頼まれた内容を削らずに直してください。"
         "プログラム全体を1つの ```python ブロックで書いてください。",
-        "请把它改成适用于 Garlic 的 Python 3（MicroPython）：有为电视调整过的 turtle、pygame 和 tkinter（方向键、"
+        "请把它改成适用于 vampyre 的 Python 3（MicroPython）：有为电视调整过的 turtle、pygame 和 tkinter（方向键、"
         "空格和回车在手柄上），以及 input()、print()、random、math、time、collections、itertools、string 和 copy；"
         "没有 numpy、matplotlib、文件、网络和声音。错误几乎总是出在代码本身：找出原因并修复，不要删掉任何要求的"
         "内容。把完整的程序写在一个 ```python 代码块里。",
-        "請把它改成適用於 Garlic 的 Python 3（MicroPython）：有為電視調整過的 turtle、pygame 和 tkinter（方向鍵、"
+        "請把它改成適用於 vampyre 的 Python 3（MicroPython）：有為電視調整過的 turtle、pygame 和 tkinter（方向鍵、"
         "空白鍵和 Enter 在控制器上），以及 input()、print()、random、math、time、collections、itertools、string 和 "
         "copy；沒有 numpy、matplotlib、檔案、網路和聲音。錯誤幾乎總是出在程式碼本身：找出原因並修正，不要刪掉任何"
         "要求的內容。把完整的程式寫在一個 ```python 區塊裡，並使用繁體中文。",
-        "Garlic의 Python 3(MicroPython)에 맞게 고쳐 주세요. TV에 맞춘 turtle, pygame, tkinter(방향키, 스페이스, "
+        "vampyre의 Python 3(MicroPython)에 맞게 고쳐 주세요. TV에 맞춘 turtle, pygame, tkinter(방향키, 스페이스, "
         "Enter는 컨트롤러에 있음), input(), print(), random, math, time, collections, itertools, string, copy가 "
         "있고, numpy, matplotlib, 파일, 네트워크, 소리는 없습니다. 오류는 거의 항상 코드 자체에 있습니다. 원인을 "
         "찾아서 요청한 내용을 빼지 말고 고치세요. 전체 프로그램을 하나의 ```python 블록으로 작성하세요."},
@@ -324,15 +324,15 @@ static const char* strings[N_STRINGS][N_LANGS] = {
     [S_VOICE_LOADING] = {"Preparando la voz…", "Getting the voice ready…", "Preparando a voz…", "Готовлю голос…",
                          "Préparation de la voix…", "Stimme wird vorbereitet…", "جارٍ تجهيز الصوت…", "音声を準備中…",
                          "正在准备语音…", "正在準備語音…", "음성 준비 중…"},
-    [S_VOICE_NO_TTS] = {"La voz no está disponible: Garlic responderá con texto",
-                        "The voice is not available: Garlic will answer in text",
-                        "A voz não está disponível: o Garlic responderá em texto",
-                        "Голос недоступен: Garlic ответит текстом",
-                        "La voix n’est pas disponible : Garlic répondra par écrit",
-                        "Die Stimme ist nicht verfügbar: Garlic antwortet mit Text",
-                        "الصوت غير متاح: سيرد Garlic كتابةً", "音声は使えません。Garlic はテキストで答えます",
-                        "语音不可用：Garlic 将用文字回答", "語音無法使用：Garlic 將用文字回答",
-                        "음성을 쓸 수 없어요. Garlic이 글로 답해요"},
+    [S_VOICE_NO_TTS] = {"La voz no está disponible: vampyre responderá con texto",
+                        "The voice is not available: vampyre will answer in text",
+                        "A voz não está disponível: o vampyre responderá em texto",
+                        "Голос недоступен: vampyre ответит текстом",
+                        "La voix n’est pas disponible : vampyre répondra par écrit",
+                        "Die Stimme ist nicht verfügbar: vampyre antwortet mit Text",
+                        "الصوت غير متاح: سيرد vampyre كتابةً", "音声は使えません。vampyre はテキストで答えます",
+                        "语音不可用：vampyre 将用文字回答", "語音無法使用：vampyre 將用文字回答",
+                        "음성을 쓸 수 없어요. vampyre이 글로 답해요"},
     // "Think" (R3)
     [S_THINK_OFF_HINT] = {"Pensar: no", "Think: off", "Pensar: não", "Думать: нет", "Réfléchir : non", "Denken: aus",
                           "التفكير: لا", "思考：オフ", "思考：关", "思考：關", "생각: 끔"},
@@ -475,31 +475,31 @@ static const char* strings[N_STRINGS][N_LANGS] = {
     [S_OPT_CHAT] = {"Conversación", "Conversation", "Conversa", "Разговор", "Conversation", "Unterhaltung", "المحادثة", "会話", "对话", "對話", "대화"},
     [S_OPT_CHAT_DESC] = {"Instrucciones y cuánto piensa", "Instructions and how long it thinks", "Instruções e quanto pensa", "Инструкции и сколько думать", "Instructions et durée de réflexion", "Anweisungen und wie lange es denkt", "التعليمات ومدة التفكير", "指示と考える長さ", "指令和思考时长", "指令和思考時長", "지시문과 생각 길이"},
     [S_OPT_API] = {"API y chat web", "API and web chat", "API e chat web", "API и веб-чат", "API et chat web", "API und Web-Chat", "واجهة API والدردشة على الويب", "API と Web チャット", "API 和网页聊天", "API 和網頁聊天", "API 및 웹 채팅"},
-    [S_OPT_API_DESC] = {"Usa Garlic desde el móvil u otros programas de tu red", "Use Garlic from your phone or other programs on your network", "Use o Garlic pelo celular ou por outros programas da sua rede", "Garlic с телефона или из других программ в вашей сети", "Utilisez Garlic depuis votre téléphone ou d'autres programmes de votre réseau", "Garlic vom Handy oder aus anderen Programmen im Heimnetz nutzen", "استخدم Garlic من هاتفك أو من برامج أخرى على شبكتك", "スマホや同じネットワークの他のプログラムから Garlic を使えます", "在手机或同一网络的其他程序中使用 Garlic", "在手機或同一網路的其他程式中使用 Garlic", "휴대폰이나 같은 네트워크의 다른 프로그램에서 Garlic을 사용합니다"},
+    [S_OPT_API_DESC] = {"Usa vampyre desde el móvil u otros programas de tu red", "Use vampyre from your phone or other programs on your network", "Use o vampyre pelo celular ou por outros programas da sua rede", "vampyre с телефона или из других программ в вашей сети", "Utilisez vampyre depuis votre téléphone ou d'autres programmes de votre réseau", "vampyre vom Handy oder aus anderen Programmen im Heimnetz nutzen", "استخدم vampyre من هاتفك أو من برامج أخرى على شبكتك", "スマホや同じネットワークの他のプログラムから vampyre を使えます", "在手机或同一网络的其他程序中使用 vampyre", "在手機或同一網路的其他程式中使用 vampyre", "휴대폰이나 같은 네트워크의 다른 프로그램에서 vampyre을 사용합니다"},
     [S_OPT_HELP] = {"Controles", "Controls", "Controles", "Управление", "Commandes", "Steuerung", "عناصر التحكم", "操作方法", "操作方法", "操作方式", "조작 방법"},
     [S_OPT_HELP_DESC] = {"Qué hace cada botón", "What each button does", "O que cada botão faz", "Что делает каждая кнопка", "Ce que fait chaque bouton", "Was jede Taste macht", "وظيفة كل زر", "各ボタンの働き", "每个按键的作用", "每個按鍵的作用", "각 버튼의 기능"},
     [S_UI_LANG] = {"Idioma de la interfaz", "Interface language", "Idioma da interface", "Язык интерфейса", "Langue de l'interface", "Sprache der Oberfläche", "لغة الواجهة", "表示言語", "界面语言", "介面語言", "인터페이스 언어"},
     [S_ASR_LANG] = {"Idioma del dictado", "Dictation language", "Idioma do ditado", "Язык диктовки", "Langue de la dictée", "Diktiersprache", "لغة الإملاء", "音声入力の言語", "语音输入语言", "語音輸入語言", "음성 입력 언어"},
     [S_PROMPT_ROW] = {"Instrucciones", "Instructions", "Instruções", "Инструкции", "Instructions", "Anweisungen", "التعليمات", "指示", "指令", "指令", "지시문"},
     [S_PROMPT_ROW_DESC] = {"Lo que el modelo lee antes de cada conversación", "What the model reads before each conversation", "O que o modelo lê antes de cada conversa", "Что модель читает перед каждым разговором", "Ce que le modèle lit avant chaque conversation", "Was das Modell vor jeder Unterhaltung liest", "ما يقرؤه النموذج قبل كل محادثة", "会話の前にモデルが読む文", "模型在每次对话前读取的内容", "模型在每次對話前讀取的內容", "모델이 대화마다 먼저 읽는 내용"},
-    [S_PROMPT_GARLIC] = {"Las de Garlic", "Garlic's", "As do Garlic", "От Garlic", "Celles de Garlic", "Die von Garlic", "تعليمات Garlic", "Garlic の既定", "Garlic 默认", "Garlic 預設", "Garlic 기본값"},
+    [S_PROMPT_GARLIC] = {"Las de vampyre", "vampyre's", "As do vampyre", "От vampyre", "Celles de vampyre", "Die von vampyre", "تعليمات vampyre", "vampyre の既定", "vampyre 默认", "vampyre 預設", "vampyre 기본값"},
     [S_PROMPT_OWN] = {"Propias", "Your own", "Suas", "Свои", "Les vôtres", "Eigene", "تعليماتك", "自分で書いた指示", "自定义", "自訂", "직접 작성"},
     [S_PROMPT_NONE] = {"Ninguna", "None", "Nenhuma", "Нет", "Aucune", "Keine", "بلا تعليمات", "なし", "无", "無", "없음"},
     [S_PROMPT_USE] = {"Usar instrucciones", "Use instructions", "Usar instruções", "Использовать инструкции", "Utiliser des instructions", "Anweisungen verwenden", "استخدام التعليمات", "指示を使う", "使用指令", "使用指令", "지시문 사용"},
-    [S_PROMPT_RESET] = {"Restablecer las de Garlic", "Reset to Garlic's", "Restaurar as do Garlic", "Вернуть инструкции Garlic", "Rétablir celles de Garlic", "Auf die von Garlic zurücksetzen", "استعادة تعليمات Garlic", "Garlic の既定に戻す", "恢复 Garlic 默认", "恢復 Garlic 預設", "Garlic 기본값으로 되돌리기"},
-    [S_PROMPT_RESTORED] = {"Instrucciones de Garlic restablecidas", "Garlic's instructions restored", "Instruções do Garlic restauradas", "Инструкции Garlic восстановлены", "Instructions de Garlic rétablies", "Anweisungen von Garlic wiederhergestellt", "تمت استعادة تعليمات Garlic", "Garlic の既定に戻しました", "已恢复 Garlic 默认指令", "已恢復 Garlic 預設指令", "Garlic 기본 지시문으로 되돌렸습니다"},
+    [S_PROMPT_RESET] = {"Restablecer las de vampyre", "Reset to vampyre's", "Restaurar as do vampyre", "Вернуть инструкции vampyre", "Rétablir celles de vampyre", "Auf die von vampyre zurücksetzen", "استعادة تعليمات vampyre", "vampyre の既定に戻す", "恢复 vampyre 默认", "恢復 vampyre 預設", "vampyre 기본값으로 되돌리기"},
+    [S_PROMPT_RESTORED] = {"Instrucciones de vampyre restablecidas", "vampyre's instructions restored", "Instruções do vampyre restauradas", "Инструкции vampyre восстановлены", "Instructions de vampyre rétablies", "Anweisungen von vampyre wiederhergestellt", "تمت استعادة تعليمات vampyre", "vampyre の既定に戻しました", "已恢复 vampyre 默认指令", "已恢復 vampyre 預設指令", "vampyre 기본 지시문으로 되돌렸습니다"},
     [S_PROMPT_NEXT] = {"Los cambios se usan desde la próxima conversación nueva.", "Changes apply from the next new conversation.", "As mudanças valem a partir da próxima conversa nova.", "Изменения действуют со следующего нового разговора.", "Les changements s'appliquent dès la prochaine nouvelle conversation.", "Änderungen gelten ab der nächsten neuen Unterhaltung.", "تُطبَّق التغييرات بدءًا من المحادثة الجديدة التالية.", "変更は次の新しい会話から使われます。", "更改从下一次新对话开始生效。", "變更從下一次新對話開始生效。", "변경 사항은 다음 새 대화부터 적용됩니다."},
-    [S_PROMPT_OFF_NOTE] = {"Sin instrucciones, el modelo no sabe que es Garlic ni dónde funciona.", "Without instructions, the model does not know it is Garlic or where it runs.", "Sem instruções, o modelo não sabe que é o Garlic nem onde funciona.", "Без инструкций модель не знает, что она Garlic и где работает.", "Sans instructions, le modèle ne sait pas qu'il est Garlic ni où il fonctionne.", "Ohne Anweisungen weiß das Modell nicht, dass es Garlic ist und wo es läuft.", "من دون تعليمات، لا يعرف النموذج أنه Garlic ولا أين يعمل.", "指示がないと、モデルは自分が Garlic であることも、どこで動いているかも知りません。", "没有指令时，模型不知道自己是 Garlic，也不知道在哪里运行。", "沒有指令時，模型不知道自己是 Garlic，也不知道在哪裡執行。", "지시문이 없으면 모델은 자신이 Garlic인지, 어디서 실행되는지 모릅니다."},
+    [S_PROMPT_OFF_NOTE] = {"Sin instrucciones, el modelo no sabe que es vampyre ni dónde funciona.", "Without instructions, the model does not know it is vampyre or where it runs.", "Sem instruções, o modelo não sabe que é o vampyre nem onde funciona.", "Без инструкций модель не знает, что она vampyre и где работает.", "Sans instructions, le modèle ne sait pas qu'il est vampyre ni où il fonctionne.", "Ohne Anweisungen weiß das Modell nicht, dass es vampyre ist und wo es läuft.", "من دون تعليمات، لا يعرف النموذج أنه vampyre ولا أين يعمل.", "指示がないと、モデルは自分が vampyre であることも、どこで動いているかも知りません。", "没有指令时，模型不知道自己是 vampyre，也不知道在哪里运行。", "沒有指令時，模型不知道自己是 vampyre，也不知道在哪裡執行。", "지시문이 없으면 모델은 자신이 vampyre인지, 어디서 실행되는지 모릅니다."},
     [S_THINK_LEN] = {"Pensar: duración", "Thinking length", "Duração do pensar", "Сколько думать", "Durée de réflexion", "Denkdauer", "مدة التفكير", "考える長さ", "思考时长", "思考時長", "생각 길이"},
     [S_THINK_LEN_DESC] = {"Con R3 encendido, cuánto puede razonar antes de responder", "With R3 on, how long it may reason before answering", "Com R3 ligado, quanto pode raciocinar antes de responder", "Когда R3 включён: сколько рассуждать перед ответом", "Avec R3 activé, combien de temps il peut réfléchir avant de répondre", "Mit R3 an: wie lange es vor der Antwort nachdenken darf", "عند تشغيل R3، المدة التي يفكر فيها قبل الإجابة", "R3 がオンのとき、答える前に考えられる長さ", "开启 R3 时，回答前最多思考多久", "開啟 R3 時，回答前最多思考多久", "R3를 켰을 때 답하기 전에 생각할 수 있는 길이"},
     [S_THINK_SHORT] = {"Corto", "Short", "Curto", "Коротко", "Court", "Kurz", "قصير", "短い", "短", "短", "짧게"},
     [S_THINK_NORMAL] = {"Normal", "Normal", "Normal", "Обычно", "Normal", "Normal", "عادي", "普通", "正常", "正常", "보통"},
     [S_THINK_LONG] = {"Largo", "Long", "Longo", "Долго", "Long", "Lang", "طويل", "長い", "长", "長", "길게"},
-    [S_API_AUTOSTART] = {"Encender al abrir Garlic", "Turn on when Garlic opens", "Ligar ao abrir o Garlic", "Включать при запуске Garlic", "Activer à l'ouverture de Garlic", "Beim Start von Garlic einschalten", "التشغيل عند فتح Garlic", "Garlic を開いたときにオン", "打开 Garlic 时开启", "開啟 Garlic 時啟用", "Garlic을 열 때 켜기"},
+    [S_API_AUTOSTART] = {"Encender al abrir vampyre", "Turn on when vampyre opens", "Ligar ao abrir o vampyre", "Включать при запуске vampyre", "Activer à l'ouverture de vampyre", "Beim Start von vampyre einschalten", "التشغيل عند فتح vampyre", "vampyre を開いたときにオン", "打开 vampyre 时开启", "開啟 vampyre 時啟用", "vampyre을 열 때 켜기"},
     [S_API_NOW_ON] = {"Ahora está encendida · L3 la enciende y la apaga", "On now · L3 turns it on and off", "Agora está ligada · L3 liga e desliga", "Сейчас включён · L3 включает и выключает", "Activée maintenant · L3 l'active et la désactive", "Jetzt an · L3 schaltet sie ein und aus", "مفعّلة الآن · يشغّلها L3 ويطفئها", "現在オン · L3 でオン／オフ", "当前已开启 · L3 可开关", "目前已開啟 · L3 可開關", "지금 켜짐 · L3로 켜고 끄기"},
     [S_API_NOW_OFF] = {"Ahora está apagada · L3 la enciende y la apaga", "Off now · L3 turns it on and off", "Agora está desligada · L3 liga e desliga", "Сейчас выключен · L3 включает и выключает", "Désactivée maintenant · L3 l'active et la désactive", "Jetzt aus · L3 schaltet sie ein und aus", "متوقفة الآن · يشغّلها L3 ويطفئها", "現在オフ · L3 でオン／オフ", "当前已关闭 · L3 可开关", "目前已關閉 · L3 可開關", "지금 꺼짐 · L3로 켜고 끄기"},
     [S_API_KEY_SWITCH] = {"Pedir clave", "Require a key", "Exigir chave", "Требовать ключ", "Exiger une clé", "Schlüssel verlangen", "طلب مفتاح", "キーを必須にする", "需要密钥", "需要金鑰", "키 요구"},
-    [S_API_KEY_DESC] = {"Solo quien tenga la clave podrá usar Garlic desde la red", "Only someone with the key can use Garlic over the network", "Só quem tiver a chave poderá usar o Garlic pela rede", "Пользоваться Garlic по сети сможет только тот, у кого есть ключ", "Seuls ceux qui ont la clé pourront utiliser Garlic par le réseau", "Nur wer den Schlüssel hat, kann Garlic übers Netz nutzen", "لن يستخدم Garlic عبر الشبكة إلا من لديه المفتاح", "キーを持つ人だけがネットワークから Garlic を使えます", "只有拥有密钥的人才能通过网络使用 Garlic", "只有擁有金鑰的人才能透過網路使用 Garlic", "키가 있는 사람만 네트워크에서 Garlic을 사용할 수 있습니다"},
+    [S_API_KEY_DESC] = {"Solo quien tenga la clave podrá usar vampyre desde la red", "Only someone with the key can use vampyre over the network", "Só quem tiver a chave poderá usar o vampyre pela rede", "Пользоваться vampyre по сети сможет только тот, у кого есть ключ", "Seuls ceux qui ont la clé pourront utiliser vampyre par le réseau", "Nur wer den Schlüssel hat, kann vampyre übers Netz nutzen", "لن يستخدم vampyre عبر الشبكة إلا من لديه المفتاح", "キーを持つ人だけがネットワークから vampyre を使えます", "只有拥有密钥的人才能通过网络使用 vampyre", "只有擁有金鑰的人才能透過網路使用 vampyre", "키가 있는 사람만 네트워크에서 vampyre을 사용할 수 있습니다"},
     [S_API_KEY] = {"Clave", "Key", "Chave", "Ключ", "Clé", "Schlüssel", "المفتاح", "キー", "密钥", "金鑰", "키"},
     [S_API_NO_KEY] = {"Sin clave", "No key", "Sem chave", "Без ключа", "Sans clé", "Ohne Schlüssel", "بلا مفتاح", "キーなし", "无密钥", "無金鑰", "키 없음"},
     [S_API_NEW_KEY] = {"Crear otra clave", "Make a new key", "Criar outra chave", "Создать новый ключ", "Créer une autre clé", "Neuen Schlüssel erstellen", "إنشاء مفتاح جديد", "新しいキーを作る", "生成新密钥", "產生新金鑰", "새 키 만들기"},
@@ -507,13 +507,13 @@ static const char* strings[N_STRINGS][N_LANGS] = {
     [S_API_KEY_MADE] = {"Clave nueva creada", "New key made", "Nova chave criada", "Новый ключ создан", "Nouvelle clé créée", "Neuer Schlüssel erstellt", "تم إنشاء مفتاح جديد", "新しいキーを作りました", "已生成新密钥", "已產生新金鑰", "새 키를 만들었습니다"},
     [S_API_QR_ROW] = {"Abrir en el móvil", "Open on your phone", "Abrir no celular", "Открыть на телефоне", "Ouvrir sur le téléphone", "Auf dem Handy öffnen", "افتح على هاتفك", "スマホで開く", "在手机上打开", "在手機上開啟", "휴대폰에서 열기"},
     [S_API_QR_DESC] = {"Un código QR con la dirección y la clave", "A QR code with the address and the key", "Um código QR com o endereço e a chave", "QR-код с адресом и ключом", "Un code QR avec l'adresse et la clé", "Ein QR-Code mit Adresse und Schlüssel", "رمز QR فيه العنوان والمفتاح", "アドレスとキーの QR コード", "包含地址和密钥的二维码", "包含位址和金鑰的 QR 碼", "주소와 키가 담긴 QR 코드"},
-    [S_QR_TITLE] = {"Garlic en tu móvil", "Garlic on your phone", "Garlic no seu celular", "Garlic на телефоне", "Garlic sur votre téléphone", "Garlic auf deinem Handy", "Garlic على هاتفك", "スマホで Garlic", "在手机上使用 Garlic", "在手機上使用 Garlic", "휴대폰에서 Garlic"},
-    [S_QR_SCAN] = {"Escanea el código con la cámara del móvil: el chat de Garlic se abre en el navegador. El móvil tiene que estar en la misma red que la PS4.", "Scan the code with your phone's camera: Garlic's chat opens in the browser. The phone must be on the same network as the PS4.", "Escaneie o código com a câmera do celular: o chat do Garlic abre no navegador. O celular precisa estar na mesma rede que o PS4.", "Отсканируйте код камерой телефона: чат Garlic откроется в браузере. Телефон должен быть в той же сети, что и PS4.", "Scannez le code avec l'appareil photo du téléphone : le chat de Garlic s'ouvre dans le navigateur. Le téléphone doit être sur le même réseau que la PS4.", "Scanne den Code mit der Handykamera: Der Chat von Garlic öffnet sich im Browser. Das Handy muss im selben Netz wie die PS4 sein.", "امسح الرمز بكاميرا هاتفك: تُفتح دردشة Garlic في المتصفح. يجب أن يكون الهاتف على الشبكة نفسها التي عليها جهاز PS4.", "スマホのカメラでコードを読み取ると、ブラウザで Garlic のチャットが開きます。スマホは PS4 と同じネットワークにつないでください。", "用手机相机扫描二维码，浏览器中就会打开 Garlic 聊天。手机需要和 PS4 连接同一网络。", "用手機相機掃描 QR 碼，瀏覽器中就會開啟 Garlic 聊天。手機需要和 PS4 連接同一網路。", "휴대폰 카메라로 코드를 스캔하면 브라우저에서 Garlic 채팅이 열립니다. 휴대폰은 PS4와 같은 네트워크에 있어야 합니다."},
+    [S_QR_TITLE] = {"vampyre en tu móvil", "vampyre on your phone", "vampyre no seu celular", "vampyre на телефоне", "vampyre sur votre téléphone", "vampyre auf deinem Handy", "vampyre على هاتفك", "スマホで vampyre", "在手机上使用 vampyre", "在手機上使用 vampyre", "휴대폰에서 vampyre"},
+    [S_QR_SCAN] = {"Escanea el código con la cámara del móvil: el chat de vampyre se abre en el navegador. El móvil tiene que estar en la misma red que la PS4.", "Scan the code with your phone's camera: vampyre's chat opens in the browser. The phone must be on the same network as the PS4.", "Escaneie o código com a câmera do celular: o chat do vampyre abre no navegador. O celular precisa estar na mesma rede que o PS4.", "Отсканируйте код камерой телефона: чат vampyre откроется в браузере. Телефон должен быть в той же сети, что и PS4.", "Scannez le code avec l'appareil photo du téléphone : le chat de vampyre s'ouvre dans le navigateur. Le téléphone doit être sur le même réseau que la PS4.", "Scanne den Code mit der Handykamera: Der Chat von vampyre öffnet sich im Browser. Das Handy muss im selben Netz wie die PS4 sein.", "امسح الرمز بكاميرا هاتفك: تُفتح دردشة vampyre في المتصفح. يجب أن يكون الهاتف على الشبكة نفسها التي عليها جهاز PS4.", "スマホのカメラでコードを読み取ると、ブラウザで vampyre のチャットが開きます。スマホは PS4 と同じネットワークにつないでください。", "用手机相机扫描二维码，浏览器中就会打开 vampyre 聊天。手机需要和 PS4 连接同一网络。", "用手機相機掃描 QR 碼，瀏覽器中就會開啟 vampyre 聊天。手機需要和 PS4 連接同一網路。", "휴대폰 카메라로 코드를 스캔하면 브라우저에서 vampyre 채팅이 열립니다. 휴대폰은 PS4와 같은 네트워크에 있어야 합니다."},
     [S_QR_APPS] = {"Para otros programas (compatibles con OpenAI):", "For other programs (OpenAI-compatible):", "Para outros programas (compatíveis com OpenAI):", "Для других программ (совместимых с OpenAI):", "Pour d'autres programmes (compatibles OpenAI) :", "Für andere Programme (OpenAI-kompatibel):", "للبرامج الأخرى (المتوافقة مع OpenAI):", "他のプログラム（OpenAI 互換）用:", "用于其他程序（兼容 OpenAI）：", "用於其他程式（相容 OpenAI）：", "다른 프로그램용(OpenAI 호환):"},
     [S_HELP_CROSS] = {"Escribir con el teclado en pantalla", "Type with the on-screen keyboard", "Escrever com o teclado na tela", "Писать на экранной клавиатуре", "Écrire avec le clavier à l'écran", "Mit der Bildschirmtastatur schreiben", "الكتابة بلوحة المفاتيح على الشاشة", "画面のキーボードで入力", "用屏幕键盘输入", "用螢幕鍵盤輸入", "화면 키보드로 입력"},
     [S_HELP_SQUARE] = {"Mantén pulsado y habla al micrófono del mando", "Hold and speak into the controller's headset", "Segure e fale no fone do controle", "Удерживайте и говорите в гарнитуру геймпада", "Maintenez et parlez dans le micro de la manette", "Halten und ins Headset am Controller sprechen", "اضغط مطولًا وتحدث في سماعة يد التحكم", "押しながらコントローラーのヘッドセットに話す", "按住并对着手柄耳麦说话", "按住並對著控制器耳麥說話", "누른 채 컨트롤러 헤드셋에 말하기"},
     [S_HELP_CIRCLE] = {"Detener la respuesta", "Stop the answer", "Parar a resposta", "Остановить ответ", "Arrêter la réponse", "Antwort stoppen", "إيقاف الإجابة", "回答を止める", "停止回答", "停止回答", "답변 멈추기"},
-    [S_HELP_L1] = {"Modo voz: hablas y Garlic responde en voz alta", "Voice mode: you talk and Garlic answers out loud", "Modo voz: você fala e o Garlic responde em voz alta", "Голосовой режим: вы говорите, Garlic отвечает вслух", "Mode vocal : vous parlez et Garlic répond à voix haute", "Sprachmodus: Du sprichst, Garlic antwortet laut", "وضع الصوت: تتحدث ويجيب Garlic بصوت عالٍ", "音声モード：話しかけると Garlic が声で答えます", "语音模式：你说话，Garlic 用语音回答", "語音模式：你說話，Garlic 用語音回答", "음성 모드: 말하면 Garlic이 소리 내어 답합니다"},
+    [S_HELP_L1] = {"Modo voz: hablas y vampyre responde en voz alta", "Voice mode: you talk and vampyre answers out loud", "Modo voz: você fala e o vampyre responde em voz alta", "Голосовой режим: вы говорите, vampyre отвечает вслух", "Mode vocal : vous parlez et vampyre répond à voix haute", "Sprachmodus: Du sprichst, vampyre antwortet laut", "وضع الصوت: تتحدث ويجيب vampyre بصوت عالٍ", "音声モード：話しかけると vampyre が声で答えます", "语音模式：你说话，vampyre 用语音回答", "語音模式：你說話，vampyre 用語音回答", "음성 모드: 말하면 vampyre이 소리 내어 답합니다"},
     [S_HELP_R1] = {"Ejecutar el código Python de la respuesta", "Run the Python code in the answer", "Executar o código Python da resposta", "Запустить код Python из ответа", "Exécuter le code Python de la réponse", "Den Python-Code der Antwort ausführen", "تشغيل شيفرة Python في الإجابة", "回答の Python コードを実行", "运行回答中的 Python 代码", "執行回答中的 Python 程式碼", "답변의 Python 코드 실행"},
     [S_HELP_R3] = {"Pensar antes de responder: sí o no (también el panel táctil)", "Think before answering: on or off (the touch pad too)", "Pensar antes de responder: sim ou não (o touchpad também)", "Думать перед ответом: да или нет (также сенсорная панель)", "Réfléchir avant de répondre : oui ou non (le pavé tactile aussi)", "Vor der Antwort nachdenken: an oder aus (auch das Touchpad)", "التفكير قبل الإجابة: تشغيل أو إيقاف (لوحة اللمس أيضًا)", "答える前に考える：オン／オフ（タッチパッドでも）", "回答前思考：开或关（触摸板也可以）", "回答前思考：開或關（觸控板也可以）", "답하기 전에 생각하기: 켜기/끄기(터치패드도 가능)"},
     [S_HELP_L2R2] = {"Temperatura: menos o más variación en las respuestas", "Temperature: less or more variety in the answers", "Temperatura: menos ou mais variação nas respostas", "Температура: меньше или больше разнообразия в ответах", "Température : moins ou plus de variété dans les réponses", "Temperatur: weniger oder mehr Abwechslung in den Antworten", "درجة الحرارة: تنوع أقل أو أكثر في الإجابات", "温度：回答のばらつきを減らす／増やす", "温度：回答的变化更少或更多", "溫度：回答的變化更少或更多", "온도: 답변의 다양성 줄이기/늘리기"},

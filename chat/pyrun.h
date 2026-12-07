@@ -1,4 +1,4 @@
-// Runs the Python programs Garlic writes, with MicroPython (chat/py/mp). Text programs get a console (print and
+// Runs the Python programs vampyre writes, with MicroPython (chat/py/mp). Text programs get a console (print and
 // input through the app's keyboard); graphical ones (turtle, tkinter, pygame: compatibility modules written in
 // Python, assets/py/) draw through the small _garlic module into a scaled window, played with the controller.
 #pragma once

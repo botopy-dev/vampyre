@@ -107,7 +107,7 @@ def cmd_prepare():
     ftp.quit()
     print(f"ready: context {arg('ctx', '32768')} at most, DeltaNet state "
           f"{({'32': 'fp32', '16': 'fp16', '8': 'int8'}[state] if state else 'of model.idx')}, activations {act}, cache bits {kv or 'of model.idx'}; "
-          "start Garlic LLM 27B, wait for the chat, then: report")
+          "start vampyre 27B, wait for the chat, then: report")
 
 
 def cmd_ask():

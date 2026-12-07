@@ -8,7 +8,7 @@ Layer by layer: the calibration frames go through the layers already rounded. Ro
 the 24 layers' matrices (qkv, o, both feed-forwards, both pointwise convs), the prompt projector's audio matrix and
 the fused output matrix. The decoder and the joint head stay as the converter makes them.
 
-Calibration: 20 sentences of FLEURS' dev split (google/fleurs, CC-BY 4.0) in each language Garlic dictates with
+Calibration: 20 sentences of FLEURS' dev split (google/fleurs, CC-BY 4.0) in each language vampyre dictates with
 this model; the test split is left for measuring. --fetch downloads them (each archive is read only up to its
 20th sentence; about 90 MB are kept).
 Needs PyTorch (the CPU build is enough).

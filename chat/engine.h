@@ -128,7 +128,7 @@ typedef struct {               // a voice: prompt speech tokens, prompt mel fram
     int32_t* ptok;
     float* pmel;
     float spk[80];
-    float gain;                 // on its audio, so every voice sounds as loud as Garlic's (1 if the file has none)
+    float gain;                 // on its audio, so every voice sounds as loud as vampyre's (1 if the file has none)
 } S3Voice;
 
 typedef struct {
@@ -183,7 +183,7 @@ typedef struct {
     Tensor* t;
     uint32_t n_tensors;
 
-    // GPU-visible memory (Garlic): command buffer, kernel arguments, code, model, caches, activations
+    // GPU-visible memory (vampyre): command buffer, kernel arguments, code, model, caches, activations
     uint8_t* mem;
     uint64_t mem_size, next;
     uint32_t* dcb;

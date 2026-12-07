@@ -1,11 +1,11 @@
-Garlic LLM - Nemotron 3.5 ASR
+vampyre - Nemotron 3.5 ASR
 
 Voz a texto en árabe, japonés, coreano, chino, turco y vietnamita / speech to text in Arabic, Japanese, Korean,
 Chinese, Turkish and Vietnamese: Nemotron 3.5 ASR (nvidia/nemotron-3.5-asr-streaming-0.6b), NVIDIA,
 https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b
 
-Garlic LLM lo usa convertido a su propio formato (pc/convert_nemotron.py): los pesos, cuantizados a 4 bits; la red
-«joint», a 8 bits. / Garlic LLM uses it converted to its own format (pc/convert_nemotron.py): the weights quantized
+vampyre lo usa convertido a su propio formato (pc/convert_nemotron.py): los pesos, cuantizados a 4 bits; la red
+«joint», a 8 bits. / vampyre uses it converted to its own format (pc/convert_nemotron.py): the weights quantized
 to 4 bits, the joint network to 8 bits.
 
 El modelo se distribuye con esta licencia / The model is distributed under this licence

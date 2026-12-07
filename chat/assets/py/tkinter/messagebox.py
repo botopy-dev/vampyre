@@ -1,4 +1,4 @@
-# tkinter.messagebox for Garlic (see tkinter/__init__.py)
+# tkinter.messagebox for vampyre (see tkinter/__init__.py)
 import tkinter as _tk
 _m = _tk.messagebox
 showinfo, showwarning, showerror = _m.showinfo, _m.showwarning, _m.showerror

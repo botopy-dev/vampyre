@@ -9,7 +9,7 @@ Model:
     when an s_waitcnt lets that load go (vmcnt / lgkmcnt in issue order; scalar loads count as lgkm and complete
     last). Code that reads a register before waiting for it reads the poison, and its result comes out wrong;
   - global memory: one byte array (Memory), addresses from Memory.alloc; LDS: a byte array per workgroup.
-Kernel ABI (amdhsa, as LLVM compiles Garlic's kernels): s[0:3] private segment buffer (unused), s[4:5] kernel
+Kernel ABI (amdhsa, as LLVM compiles vampyre's kernels): s[0:3] private segment buffer (unused), s[4:5] kernel
 arguments, then the workgroup id; v0 = the thread's id in the group.
 
     mem = Memory(64 << 20); a = mem.alloc(n); mem.write(a, array)

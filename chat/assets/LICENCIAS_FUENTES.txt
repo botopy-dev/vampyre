@@ -1,7 +1,7 @@
-Garlic LLM - fuentes tipográficas / fonts
+vampyre - fuentes tipográficas / fonts
 
 Los archivos font.bin, font_bold.bin, font_italic.bin, font_small.bin, font_big.bin y mono.bin son mapas de bits
-hechos por Garlic LLM (pc/export_chat.py) a partir de estas fuentes. No son las fuentes originales ni llevan sus
+hechos por vampyre (pc/export_chat.py) a partir de estas fuentes. No son las fuentes originales ni llevan sus
 nombres reservados. / These bitmap files are made from the fonts below; they are not the original fonts and do not
 use their Reserved Font Names.
 

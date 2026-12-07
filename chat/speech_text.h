@@ -1,4 +1,4 @@
-// Garlic's reply as speech: where each piece to say ends, the text to read aloud, and its language.
+// vampyre's reply as speech: where each piece to say ends, the text to read aloud, and its language.
 #pragma once
 #include <stdint.h>
 

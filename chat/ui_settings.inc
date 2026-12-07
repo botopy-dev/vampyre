@@ -6,12 +6,11 @@
 // line boxes look out of line, their baselines do not match
 static int mid(const Font* f, int cy) { return cy - f->ascent * 13 / 20; }
 
-// The top band: the logo and "Garlic LLM" on the left, then where this page is after a thin line
+// The top band: the logo and "vampyre" on the left, then where this page is after a thin line
 static void set_header(const char* sub) {
     draw_image(&logo_s, 64, (HEADER_H - logo_s.h) / 2 - 2, 255);
     int tx = 64 + (logo_s.w ? logo_s.w + 14 : 0), top = (HEADER_H - font_big.line) / 2, base = top + font_big.ascent;
-    tx = draw_str(&font_big, tx, top, dark_brand ? "vampyre" : "Garlic", 0xFFFFFF);
-    if (!dark_brand) tx = draw_str(&font_big, tx + font_big.space, top, "LLM", C_ACCENT_HI);
+    tx = draw_str(&font_big, tx, top, "vampyre", 0xFFFFFF);
     if (sub) {   // (another size of type: lined up on the same baseline, not on the centre of its line)
         int cap = font_big.ascent * 7 / 10;
         fill(tx + 26, base - cap, 1, cap + 6, C_LINE_HI);

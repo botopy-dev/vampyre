@@ -1,8 +1,8 @@
 // ---- (1.21) Settings: OPTIONS on the chat screen ------------------------------------------------------------------
-// Pages as in Garlic Imagine (ui_settings.inc draws them):
+// Pages as in vampyre's predecessor, Garlic Imagine (ui_settings.inc draws them):
 //   App            the interface's language and the dictation's (apart, as other chat apps do), the colour theme; on a
 //                  PS4 Pro in Neo mode, the Pro mode on or off (neo.h)
-//   Conversation   the instructions the model reads first (Garlic's, one's own, or none) and how long it may think
+//   Conversation   the instructions the model reads first (vampyre's, one's own, or none) and how long it may think
 //   API and web    the API on / off (as L3), its key (none, or one made here), a QR code that opens the web chat
 //   Report and log the log as a QR code, to photograph and send
 //   Controls       what each button does
@@ -30,7 +30,7 @@ static int asr_started;            // the dictation's language when the app star
 static int set_exit;               // OPTIONS on a page: every page closes
 static int set_neo = 1;            // a PS4 Pro: the engine in the Pro mode (neo.h), from the next start
 
-// The colour themes, the same as Garlic Imagine's: what each one turns the blue accent into (-1: the blues as they
+// The colour themes, the same as Garlic Imagine's (vampyre's predecessor): what each one turns the blue accent into (-1: the blues as they
 // are), its saturation (%), and dark: 1 the dark theme, 2 Carbon, 4 pure red accents (ui_theme_ex)
 static const struct {
     StrId name;
@@ -152,7 +152,7 @@ static void settings_load(void) {
     ui_lang = set_lang >= 0 ? set_lang : lang_from_system(sys_lang);
     say("settings: interface %s (%s), dictation %d, theme %d, instructions %s (%d bytes of one's own), think %d, "
         "Pro mode %s", lang_codes[ui_lang], set_lang < 0 ? "the console's" : "chosen", asr_lang_code(), set_theme,
-        set_prompt == 0 ? "Garlic's" : set_prompt == 1 ? "one's own" : "none", (int)strlen(own_prompt), set_think,
+        set_prompt == 0 ? "vampyre's" : set_prompt == 1 ? "one's own" : "none", (int)strlen(own_prompt), set_think,
         set_neo ? "on" : "off");
 }
 
@@ -296,7 +296,7 @@ static void ui_lang_menu(void) {
     set_lang = k - 1;
     ui_lang = set_lang >= 0 ? set_lang : lang_from_system(sys_lang);
     kb_ready = 0;   // (the keyboard opens in the new language)
-    if (!n_msgs && !generating) pos = 0, need_close = 0;   // (an empty conversation: Garlic's instructions in it)
+    if (!n_msgs && !generating) pos = 0, need_close = 0;   // (an empty conversation: vampyre's instructions in it)
     settings_save();
     ui_json_update();
     say("settings: interface %s; dictation %d (started with %d)", lang_codes[ui_lang], asr_lang_code(), asr_started);
@@ -597,7 +597,7 @@ static void app_page(void) {
 static void prompt_changed(void) {
     settings_save();
     if (!n_msgs && !generating) pos = 0, need_close = 0;
-    say("settings: instructions %s (%d bytes)", set_prompt == 0 ? "Garlic's" : set_prompt == 1 ? "one's own" : "none",
+    say("settings: instructions %s (%d bytes)", set_prompt == 0 ? "vampyre's" : set_prompt == 1 ? "one's own" : "none",
         set_prompt == 1 ? (int)strlen(own_prompt) : 0);
 }
 
@@ -613,7 +613,7 @@ static void prompt_page(void) {
                          {tr(S_PROMPT_RESET), NULL, NULL, SR_ACTION, 0}};
         int k = page_run(path2(tr(S_OPT_CHAT)), tr(S_PROMPT_ROW), rows, 3, &focus, note);
         if (k < 0) return;
-        if (k == 0) {   // on: one's own if there are any, else Garlic's
+        if (k == 0) {   // on: one's own if there are any, else vampyre's
             set_prompt = set_prompt == 2 ? (own_prompt[0] ? 1 : 0) : 2;
             prompt_changed();
         } else if (k == 1) {   // edit: what is in use now, on the keyboard
@@ -626,7 +626,7 @@ static void prompt_page(void) {
                 set_prompt = strcmp(own_prompt, tr(S_SYSTEM_PROMPT)) ? 1 : 0;
                 prompt_changed();
             }
-        } else {   // Garlic's again (one's own are kept in PROMPT_FILE, but no longer used)
+        } else {   // vampyre's again (one's own are kept in PROMPT_FILE, but no longer used)
             set_prompt = 0;
             prompt_changed();
             toast(S_PROMPT_RESTORED);
@@ -809,7 +809,7 @@ static void report_page_log(const char* path, const char* title) {
     char l0[200], l1[200];
     size_t flex = 0;
     ((int32_t(*)(size_t*))sceKernelAvailableFlexibleMemorySize)(&flex);
-    snprintf(l0, sizeof(l0), "Garlic LLM %s · %s · %s", GARLIC_VERSION,
+    snprintf(l0, sizeof(l0), "vampyre %s · %s · %s", GARLIC_VERSION,
              sceKernelIsNeoMode() != 1 ? "PS4" : eng.neo ? "PS4 Pro" : "PS4 Pro (Pro mode off)", MODEL_SHOWN);
     snprintf(l1, sizeof(l1), "%u KB · %u MiB", (unsigned)(whole >> 10), (unsigned)(flex >> 20));
     const char* lines[] = {l0, l1};

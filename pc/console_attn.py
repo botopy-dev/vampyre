@@ -3,7 +3,7 @@ server; set PS4_IP, see build.py). The app itself is started from the console (t
 client); everything else goes through files in /data, read by the app when it starts.
 
   python pc/console_attn.py upload                 build/chat/*PSAI00009*.pkg (python build_chat.py --test) to
-                                                   /data/pkg/Garlic-LLM-atencion.pkg; install it with GoldHEN
+                                                   /data/pkg/vampyre-atencion.pkg; install it with GoldHEN
   python pc/console_attn.py kvtest --old|--new [--waves=N]
          the context tests at the next start (chat/main.c kv_split_test: a speed test, then recall at 4.5K, 7.8K,
          14.7K and 29.7K tokens), with the attention of 1.21 (--old) or the new one (--new, N waves per dispatch,
@@ -70,10 +70,10 @@ def cmd_upload():
         sys.exit("no test package in build/chat (python build_chat.py --test)")
     ftp = b.ps4_ftp(timeout=60)
     with open(pkgs[-1], "rb") as f:
-        ftp.storbinary("STOR /data/pkg/Garlic-LLM-atencion.pkg", f, blocksize=1 << 20)
+        ftp.storbinary("STOR /data/pkg/vampyre-atencion.pkg", f, blocksize=1 << 20)
     ftp.quit()
-    print(f"/data/pkg/Garlic-LLM-atencion.pkg: {pkgs[-1].stat().st_size / 2**20:.0f} MiB; install it from GoldHEN's "
-          "package installer (it replaces Garlic LLM test, PSAI00009)")
+    print(f"/data/pkg/vampyre-atencion.pkg: {pkgs[-1].stat().st_size / 2**20:.0f} MiB; install it from GoldHEN's "
+          "package installer (it replaces vampyre test, PSAI00009)")
 
 
 def cmd_kvtest():
@@ -85,7 +85,7 @@ def cmd_kvtest():
     put_text(ftp, FLAGS["attn"], "0" if old else f"1 {int(arg('waves', '144'))}")
     drop(ftp, "prof", "spectest", "fast")
     ftp.quit()
-    print(f"ready: context tests with the {'attention of 1.21' if old else 'new attention'}; start Garlic LLM test, "
+    print(f"ready: context tests with the {'attention of 1.21' if old else 'new attention'}; start vampyre test, "
           "wait for the recall answer at 29.7K tokens, then: report")
 
 

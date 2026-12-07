@@ -1,4 +1,4 @@
-// MicroPython configuration for Garlic LLM's Python runner (chat/pyrun.c). The interpreter is generated from
+// MicroPython configuration for vampyre's Python runner (chat/pyrun.c). The interpreter is generated from
 // the MicroPython sources (embed port + a few extmod modules) into chat/py/mp/.
 #include <port/mpconfigport_common.h>
 #undef MICROPY_MPHALPORT_H

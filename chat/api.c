@@ -57,7 +57,7 @@ static int jobs;                // chat jobs queued or being answered (api_done 
 static size_t job_bytes;        // their bodies, together
 static int answering;           // the main loop is answering one of them (api_take to api_done)
 static volatile int console_busy;   // the console itself is using the model (api_console_busy)
-static char model_name[64] = "Garlic";
+static char model_name[64] = "vampyre";
 static int context_length = 16384;
 static OrbisPthreadMutex cfg_mu;   // (1.21) the key and ui_json: set by the main thread, read by the server's
 static int cfg_ready;
@@ -339,7 +339,7 @@ static int serve_chat(int fd, HttpRequest* req) {
     free(pool);
     if (wants_other(cr.model)) {   // (the package with both models) the app restarts with the other one
         char msg[256];
-        snprintf(msg, sizeof(msg), "Garlic is switching to %s: the console restarts the app with it. Try again in "
+        snprintf(msg, sizeof(msg), "vampyre is switching to %s: the console restarts the app with it. Try again in "
                  "about %d seconds.", other_name, switch_secs);
         say("api: a request for %s (\"%s\"): the app restarts with it", other_name, cr.model);
         switch_wanted = 1;

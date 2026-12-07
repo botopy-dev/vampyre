@@ -2,10 +2,10 @@
 Russian one was made the same way, pc/export_ru_voice.py). Writes:
   chat/assets/t3_prefix.bin        the <lang> block <- the 34 prefix rows of T3 conditioned on the recording (added if
                                    the file has no block for <lang> yet; the other blocks unchanged). With --rows
-                                   speaker, row 0 (the speaker row) stays Garlic's own and rows 1-33 come from the clip.
+                                   speaker, row 0 (the speaker row) stays vampyre's own and rows 1-33 come from the clip.
   chat/assets/s3g_voice_<lang>.bin S3Gen's voice for <lang>, as pc/export_s3g_assets.py lays it out: prompt tokens,
                                    prompt mel [2P][80], spk = affine(normalize(x-vector)) of the meanflow decoder, then
-                                   the gain for its audio (f32), so it sounds as loud as Garlic's own voice
+                                   the gain for its audio (f32), so it sounds as loud as vampyre's own voice
 The conditionals (Chatterbox's prepare_conditionals, exaggeration 0.5) are saved next to the recording, as
 <recording>.conds.pt. The recording's prompt must stay within 216 speech tokens (8.6 s): S3Gen's work area on the
 console holds the prompt and the sentence together.
@@ -16,10 +16,10 @@ with Resemble Enhance (MIT; nfe 128, midpoint solver, lambd 0.9, tau 0.5, as the
 same samples, so the recording keeps its length:
   ar   8.7 s: common_voice_ar_24161342, _24162090, _24166017, _24157386     --rows speaker --gain-db 3.8
   ja   7.1 s: common_voice_ja_19682143, _19682147, _19682962                --rows speaker --gain-db 2.2
-Both keep Garlic's speaker row: with Whisper large-v3 as the judge (25 sentences per language, 2 seeds), it gave the
-fewest misheard characters, and Whisper hears the language more surely than with Garlic's own voice. The cleaned
+Both keep vampyre's speaker row: with Whisper large-v3 as the judge (25 sentences per language, 2 seeds), it gave the
+fewest misheard characters, and Whisper hears the language more surely than with vampyre's own voice. The cleaned
 recordings are understood as well as the raw ones (120 sentence pairs per language) and give quieter backgrounds
-(Arabic +6 dB, Japanese +12 dB). The gains bring them to Garlic's loudness (Arabic about 1 dB under it, to keep the
+(Arabic +6 dB, Japanese +12 dB). The gains bring them to vampyre's loudness (Arabic about 1 dB under it, to keep the
 limiter from working all the time; its cleaned recording comes out 1.7 dB louder than the raw one, hence 3.8).
 
 Run: python pc/export_lang_voice.py <lang> <recording.wav> [--rows all|speaker] [--gain-db G]
@@ -91,7 +91,7 @@ def main():
     n = struct.unpack("<I", d[4:8])[0]
     langs = [bytes(d[8 + 4 * i: 12 + 4 * i]).rstrip(b"\0").decode() for i in range(n)]
     blocks = [bytes(d[8 + 4 * n + i * 34 * 2048: 8 + 4 * n + (i + 1) * 34 * 2048]) for i in range(n)]
-    if args.rows == "speaker":   # Garlic's speaker row (block 0, the built-in voice)
+    if args.rows == "speaker":   # vampyre's speaker row (block 0, the built-in voice)
         prefix = prefix.copy()
         prefix[0] = np.frombuffer(blocks[0], np.float16).reshape(34, 1024)[0]
     block = np.ascontiguousarray(prefix.astype(np.float16)).tobytes()
