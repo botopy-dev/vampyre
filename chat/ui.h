@@ -8,6 +8,12 @@
 #define SCREEN_W 1920
 #define SCREEN_H 1080
 
+// The 27B is an agent's model: the console shows only the logo and the API's status (draw_status), in one frame
+// buffer with no screen copies, and the memory they took goes to the model's context.
+#ifdef GARLIC_27B
+#define GARLIC_HEADLESS 1
+#endif
+
 // ---- provided by the platform (main.c on the PS4) ----
 extern uint32_t* back;                               // the frame being drawn, 0x80RRGGBB
 void say(const char* fmt, ...);                      // log
@@ -135,6 +141,9 @@ void msgs_drop_old(int keep);
 extern int ui_alloc_fail_every;   // (tests: every Nth allocation of the text fails)
 void draw_loading(float frac, const char* what);
 void draw_error(const char* what);
+// (GARLIC_HEADLESS) the logo, a status line in rgb and n smaller lines under it (the first brighter); lines_only:
+// only the text under the logo is drawn again (off screen, then copied in: no flicker)
+void draw_status(const char* status, uint32_t rgb, const char* const* lines, int n, int lines_only);
 extern int ui_error_other;   // (main.c show_error, the package with both models) its footer: Cross opens the other one
 // The models folder (main.c): the list of models to start (names[0] is the built-in one), a smaller line under each
 // name (notes), sel selected; then, for a chosen model that cannot be used, its name and the file at fault (detail).

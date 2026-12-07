@@ -247,12 +247,22 @@ static int load_kernels(Engine* e, const char* dir) {
     // The 27B with a second block of GPU memory that makes room for 32K (384 MiB or more, pc/budget_27b.py --ext), the
     // extension in the weights file and no smaller context asked for: kernels32.bin, the same set with the attention
     // laid out for 4 cache blocks (pc/export_kernels_27b.py --blocks=4). Else, or without that file, kernels.bin.
+    // 64K first when the settings allow it: kernels64.bin (--blocks=8); if 64K does not fit, t27_layout_next falls
+    // back to 32K with the same kernels (they address 8 blocks; fewer are used).
     if (e->t27 && e->ext_recs && eng_ext_addr && eng_ext_size >= (384ull << 20) &&
         (!eng_ctx_max || eng_ctx_max >= 4 * 8192) && t27_ext_present(e)) {
-        snprintf(path, sizeof(path), "%s/kernels32.bin", dir);
-        d = read_file(path, &size);
-        if (d && memcmp(d, "PKRN", 4)) free(d), d = NULL;
-        say("27B: %s", d ? "kernels32.bin (the attention laid out for 32K)" : "no kernels32.bin: 16K at most");
+        if (!eng_ctx_max || eng_ctx_max >= 8 * 8192) {
+            snprintf(path, sizeof(path), "%s/kernels64.bin", dir);
+            d = read_file(path, &size);
+            if (d && memcmp(d, "PKRN", 4)) free(d), d = NULL;
+            if (d) say("27B: kernels64.bin (the attention laid out for 64K)");
+        }
+        if (!d) {
+            snprintf(path, sizeof(path), "%s/kernels32.bin", dir);
+            d = read_file(path, &size);
+            if (d && memcmp(d, "PKRN", 4)) free(d), d = NULL;
+            say("27B: %s", d ? "kernels32.bin (the attention laid out for 32K)" : "no kernels32.bin: 16K at most");
+        }
     }
     // The 9B with a second block of GPU memory that makes room for 64K (pc/budget_9b.py) and no smaller context asked
     // for: kernels64.bin, the same set with the attention laid out for 8 cache blocks (pc/export_kernels_9b.py
@@ -463,6 +473,8 @@ int engine_init(Engine* e, const char* dir, ProgressFn progress, void* user) {
     // kv_hi (while it is not lent to S3Gen); with one that addresses 4 blocks (tq32), 32K if the memory allows it
     // (below: what is left must hold eng_tail_mb), else 16K
     if (e->tq && e->tq16) e->max_seq = e->tq32 && (!eng_ctx_max || eng_ctx_max >= 4 * 8192) ? 4 * 8192 : 2 * 8192;
+    // (the 27B with kernels64.bin: 64K to start with; t27_layout_next steps down to 32K if it does not fit)
+    if (e->t27 && e->tq && e->tq16 && e->tq64 && (!eng_ctx_max || eng_ctx_max >= 8 * 8192)) e->max_seq = 8 * 8192;
     if (e->t27 && eng_ctx_max && eng_ctx_max <= 8192) e->max_seq = 8192;   // (the 27B: 8K on request, see retry8)
     if (e->t27) {   // (with a second block of GPU memory and the file's extension, the whole model first)
         e->blk2 = eng_ext_addr ? (uint8_t*)eng_ext_addr : NULL;

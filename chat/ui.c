@@ -454,6 +454,9 @@ int ui_lean;
 #define SCR_ONE (((size_t)SCREEN_W * SCREEN_H * 4 + 0xFFFF) & ~(size_t)0xFFFF)
 
 int ui_screen_pool_mb(void) {
+#ifdef GARLIC_HEADLESS
+    return 0;   // (the 27B shows only its status, drawn straight into the one frame buffer: no screen copies)
+#endif
 #ifndef _WIN32
     if (!scr_tried) {
         scr_tried = 1;
@@ -471,6 +474,9 @@ int ui_screen_pool_mb(void) {
 static int in_pool(const void* p) { return scr_pool && (const uint8_t*)p >= scr_pool && (const uint8_t*)p < scr_pool + SCR_POOL; }
 
 uint32_t* ui_screen_buf(void) {
+#ifdef GARLIC_HEADLESS
+    return NULL;
+#endif
     ui_screen_pool_mb();
     if (scr_pool && (size_t)(scr_used + 1) * SCR_ONE <= SCR_POOL) return (uint32_t*)(scr_pool + SCR_ONE * scr_used++);
     return malloc(SCREEN_W * SCREEN_H * 4);
@@ -584,13 +590,98 @@ void ui_set_background(int mode, int32_t c1, int32_t c2, int pos) {
     make_background();
 }
 
-static void draw_background(void) { memcpy(back, bg, SCREEN_W * SCREEN_H * 4); }
+// (GARLIC_HEADLESS) The one frame buffer is on screen while it is drawn: a part that changes (the loading bar, the
+// status lines) is drawn in a strip of its own, rows y0..y1 off screen (back points into it, as if it were the
+// whole screen, until band_end), and copied into the frame in one go, so it does not flicker.
+#ifdef GARLIC_HEADLESS   // (the 27B's black and red)
+#define HL_RED 0xE0202E
+#define HL_RED_HI 0xFF4050
+#define HL_RED_DIM 0x2A080C
+#define HL_GLOW 0x8A0E1A    // (the background's edges: black in the middle, red towards the corners)
+#endif
+static uint32_t *band_buf, *band_fb;
+static int band_y0, band_y1;
+// The strip's memory: 4 MiB (546 rows) of the program's direct memory (CPU cached, as the screen copies were), taken
+// once, before the model's block. Not malloc: while a request is answered the system RAM left can be too little for
+// it, and the fallback (the whole screen drawn in place) flickers.
+#define BAND_BYTES (4u << 20)
+static uint32_t* band_mem;
+static uint32_t* band_area(void) {
+#ifndef _WIN32
+    static int tried;
+    if (!tried) {
+        tried = 1;
+        off_t off = 0;
+        void* m = NULL;
+        if (!sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), BAND_BYTES, 0x200000, 0 /* WB Onion */, &off)) {
+            if (!sceKernelMapDirectMemory(&m, BAND_BYTES, 0x03 /* CPU read/write */, 0, off, 0x200000)) band_mem = m;
+            else sceKernelReleaseDirectMemory(off, BAND_BYTES);
+        }
+    }
+#else
+    if (!band_mem) band_mem = malloc(BAND_BYTES);
+#endif
+    return band_mem;
+}
+__attribute__((unused)) static int band_begin(int y0, int y1) {
+    if (y0 < 0) y0 = 0;
+    if (y1 > SCREEN_H) y1 = SCREEN_H;
+    if ((size_t)(y1 - y0) * SCREEN_W * 4 > BAND_BYTES || !band_area()) return 0;
+    band_buf = band_mem;
+    band_fb = back, band_y0 = y0, band_y1 = y1;
+    back = band_buf - (ptrdiff_t)y0 * SCREEN_W;
+    clip_y0 = y0, clip_y1 = y1;   // (nothing drawn outside the strip)
+    return 1;
+}
+__attribute__((unused)) static void band_end(void) {
+    clip_y0 = 0, clip_y1 = SCREEN_H;
+    back = band_fb;
+    memcpy(back + (size_t)band_y0 * SCREEN_W, band_buf, (size_t)(band_y1 - band_y0) * SCREEN_W * 4);
+#ifndef _WIN32
+    __asm__ volatile("sfence" ::: "memory");   // (the frame buffer is write-combined: the strip lands before the next)
+#endif
+    band_buf = NULL;
+}
+
+static void draw_background(void) {
+    if (bg) {
+        memcpy(back, bg, SCREEN_W * SCREEN_H * 4);
+        return;
+    }
+#ifndef GARLIC_HEADLESS
+    return;   // (the background copy is made at start-up; without it nothing is drawn under the picture)
+#else
+    // (no background copy: the status screen of GARLIC_HEADLESS) black, with a hint of red towards the corners,
+    // computed per pixel (only written: the frame buffer is write-combined), dithered against banding
+    int y_end = band_buf ? band_y1 : SCREEN_H;
+    // black in the middle, most of the screen, and a hint of red only towards the edges and corners
+    const float gx = SCREEN_W * 0.5f, gy = SCREEN_H * 0.5f, R = 1101.0f;   // (R: the centre to a corner)
+    const float cr = (HL_GLOW >> 16 & 255), cg = (HL_GLOW >> 8 & 255), cb = (HL_GLOW & 255);
+    uint32_t seed = 7;
+    for (int y = band_buf ? band_y0 : 0; y < y_end; y++) {
+        uint32_t* row = back + y * SCREEN_W;
+        float dy = (y - gy) / R;
+        for (int x = 0; x < SCREEN_W; x++) {
+            float dx = (x - gx) / R, d = sqrtf(dx * dx + dy * dy);
+            float u = (d - 0.65f) / 0.35f;   // (0 until 65 % of the way to a corner, about 3/4 of the screen black)
+            u = u < 0 ? 0 : u > 1 ? 1 : u;
+            float k = u * u * (3 - 2 * u) * 0.7f;
+            seed = seed * 1664525u + 1013904223u;
+            float dither = ((seed >> 24) / 255.0f - 0.5f);
+            int r = (int)(cr * k + 4 + dither), g = (int)(cg * k + dither), b = (int)(cb * k + 1 + dither);
+            r = r < 0 ? 0 : r > 255 ? 255 : r, g = g < 0 ? 0 : g > 255 ? 255 : g, b = b < 0 ? 0 : b > 255 ? 255 : b;
+            row[x] = 0x80000000u | (uint32_t)r << 16 | (uint32_t)g << 8 | (uint32_t)b;
+        }
+    }
+#endif
+}
 
 // The background without its header and footer bars, for the loading screen (it has nothing to put in them), as in
 // Garlic Imagine: the bars are the same pixels darkened (make_background), so this undoes it; their edge lines take
 // the row next to them.
 static void plain_background(void) {
     draw_background();
+    if (!bg) return;   // (it has no bars to undo)
     for (int y = 0; y < SCREEN_H; y++) {
         if (y >= HEADER_H && y < SCREEN_H - FOOTER_H) continue;
         if (y == HEADER_H - 1 || y == SCREEN_H - FOOTER_H) continue;
@@ -1546,9 +1637,14 @@ int ui_init(const char* dir) {
     static const struct {
         Font* f;
         const char* name;
-    } files[] = {{&font, "font.bin"},           {&font_bold, "font_bold.bin"}, {&font_italic, "font_italic.bin"},
+    } files[] = {
+#ifdef GARLIC_HEADLESS   // (the status screen's two sizes only: ~3 MiB of system RAM instead of ~12)
+                 {&font_small, "font_small.bin"}, {&font_big, "font_big.bin"}};
+#else
+                 {&font, "font.bin"},           {&font_bold, "font_bold.bin"}, {&font_italic, "font_italic.bin"},
                  {&font_small, "font_small.bin"}, {&font_big, "font_big.bin"},  {&mono, "mono.bin"},
                  {&mono_small, "mono_small.bin"}, {&mono_big, "mono_big.bin"}};
+#endif
     char path[256];
     for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
         snprintf(path, sizeof(path), "%s/%s", dir, files[i].name);
@@ -1566,7 +1662,12 @@ int ui_init(const char* dir) {
             }
         }
     ui_mem_reserve();
+#ifdef GARLIC_HEADLESS
+    // every other face is one of the two (copies sharing their tables, never freed), with no fallback chain
+    font = font_bold = font_italic = mono = mono_small = font_small, mono_big = font_big;
+#else
     font_bold.next = font_italic.next = font_small.next = font_big.next = mono.next = mono_small.next = mono_big.next = &font;
+#endif
     font_head = font_big;   // the headings' copy: without the interface's own characters (UI_VAR, at the end)
     while (font_head.n && font_head.cps[font_head.n - 1] >= UI_VAR) font_head.n--;
     font_head.has_ui = 0;
@@ -1578,6 +1679,9 @@ int ui_init(const char* dir) {
     if (!images_load(path)) dark_s = logo_s, dark_l = logo_l;
     ui_set_brand(0);
     make_background();
+#ifdef GARLIC_HEADLESS
+    if (!band_area()) say("status screen: no memory for its strip; it is drawn in place (it may flicker)");
+#endif
     return 0;
 }
 
@@ -2928,38 +3032,121 @@ void draw_chat(ChatView* v) {
 
 static void brand_block(int y) {
     int cx = SCREEN_W / 2;
+#ifdef GARLIC_HEADLESS
+    circle(cx, y + logo_l.h / 2, 130, 0, HL_RED, 30);
+    circle(cx, y + logo_l.h / 2, 98, 0, HL_RED_HI, 22);
+#else
     circle(cx, y + logo_l.h / 2, 130, 0, C_ACCENT, 30);
     circle(cx, y + logo_l.h / 2, 98, 0, C_ACCENT_HI, 22);
+#endif
     draw_image(&logo_l, cx - logo_l.w / 2, y, 255);
     y += logo_l.h + 28;
     const char* title = "vampyre";
+#ifdef GARLIC_HEADLESS
+    draw_center(&font_big, cx, y, title, HL_RED);
+#else
     draw_center(&font_big, cx, y, title, 0xFFFFFF);
+#endif
+}
+
+#ifdef GARLIC_HEADLESS
+// A centred line in colour base, with the parts between \x01 and \x02 (the figures) in white
+static void draw_center_marked(const Font* f, int cx, int y, const char* s, uint32_t base) {
+    int w = 0;
+    for (const char* p = s; *p;) {
+        const char* e = p;
+        while (*e && *e != 1 && *e != 2) e++;
+        w += text_width(f, p, e);
+        p = *e ? e + 1 : e;
+    }
+    int x = cx - w / 2;
+    uint32_t c = base;
+    for (const char* p = s; *p;) {
+        const char* e = p;
+        while (*e && *e != 1 && *e != 2) e++;
+        if (e > p) {
+            draw_text(f, x, y, p, e, c);
+            x += text_width(f, p, e);
+        }
+        if (*e) c = *e == 1 ? 0xFFFFFF : base;
+        p = *e ? e + 1 : e;
+    }
+}
+#endif
+
+static void loading_bar(float frac, const char* what) {
+    int cx = SCREEN_W / 2, y = 600, w = 560;
+#ifdef GARLIC_HEADLESS
+    const uint32_t track = HL_RED_DIM, fillc = HL_RED, hi = HL_RED_HI, textc = HL_RED;
+#else
+    const uint32_t track = 0x12264A, fillc = C_ACCENT, hi = C_ACCENT_HI, textc = C_TEXT_DIM;
+#endif
+    rrect(cx - w / 2, y, w, 10, 5, track, 255);
+    int fw = (int)(w * clamp01(frac));
+    if (fw > 0) {
+        rrect(cx - w / 2, y, fw < 10 ? 10 : fw, 10, 5, fillc, 255);
+        rrect(cx - w / 2 + (fw > 40 ? fw - 40 : 0), y, fw > 40 ? 40 : fw, 10, 5, hi, 200);
+    }
+    char line_[160];
+#ifdef GARLIC_HEADLESS
+    snprintf(line_, sizeof(line_), "%s…  \x01%d %%", what, (int)(clamp01(frac) * 100));
+    draw_center_marked(&font_small, cx, y + 30, line_, textc);
+#else
+    snprintf(line_, sizeof(line_), "%s…  %d %%", what, (int)(clamp01(frac) * 100));
+    draw_center(&font_small, cx, y + 30, line_, textc);
+#endif
 }
 
 void draw_loading(float frac, const char* what) {
+#ifdef GARLIC_HEADLESS
+    static char last_what[160];
+    static int drawn;
+    th_skip = 1;   // (the 27B's own black and red, whatever the theme in Settings)
+    if (drawn && !strcmp(last_what, what) && band_begin(590, 640 + font_small.line + 8)) {
+        draw_background();
+        loading_bar(frac, what);
+        band_end();
+        th_skip = 0;
+        return;
+    }
+    drawn = 1;
+    snprintf(last_what, sizeof(last_what), "%s", what);
+#endif
     plain_background();
     brand_block(270);
-    int cx = SCREEN_W / 2, y = 600, w = 560;
-    rrect(cx - w / 2, y, w, 10, 5, 0x12264A, 255);
-    int fw = (int)(w * clamp01(frac));
-    if (fw > 0) {
-        rrect(cx - w / 2, y, fw < 10 ? 10 : fw, 10, 5, C_ACCENT, 255);
-        rrect(cx - w / 2 + (fw > 40 ? fw - 40 : 0), y, fw > 40 ? 40 : fw, 10, 5, C_ACCENT_HI, 200);
-    }
-    char line_[160];
-    snprintf(line_, sizeof(line_), "%s…  %d %%", what, (int)(clamp01(frac) * 100));
-    draw_center(&font_small, cx, y + 30, line_, C_TEXT_DIM);
+    loading_bar(frac, what);
+    int cx = SCREEN_W / 2;
     // the credits, quiet, under a short line (the same place and spacing as Garlic Imagine's)
     int ccy = SCREEN_H - 72;
-    fill(cx - 240, ccy - 22, 480, 1, C_LINE);
 #ifdef GARLIC_27B   // (no voice: no Chatterbox)
-    draw_center(&font_small, cx, ccy, "Ternary Bonsai  ·  Qwen3.5  ·  Parakeet  ·  Nemotron", C_TEXT_MUTED);
+    fill(cx - 240, ccy - 22, 480, 1, HL_RED_DIM);
+    draw_center(&font_small, cx, ccy, "Ternary Bonsai  ·  Qwen3.5", HL_RED);
+    th_skip = 0;
 #else
+    fill(cx - 240, ccy - 22, 480, 1, C_LINE);
     draw_center(&font_small, cx, ccy, "Qwen3.5  ·  Parakeet  ·  Nemotron  ·  Chatterbox", C_TEXT_MUTED);
 #endif
 }
 
 int ui_error_other;
+
+#ifdef GARLIC_HEADLESS
+// The 27B's only screen (GARLIC_HEADLESS): the logo, a status line and smaller lines under it.
+void draw_status(const char* status, uint32_t rgb, const char* const* lines, int n, int lines_only) {
+    th_skip = 1;   // (its own colours, whatever the theme in Settings)
+    int cx = SCREEN_W / 2, y = 240 + logo_l.h + 28 + font_big.line + 50;
+    int ly = y + font_big.line + 24;
+    // (after the first time only the text under the logo: drawn in a strip off screen, then copied in)
+    int band = lines_only && band_begin(y - 8, ly + n * (font_small.line + 10) + 4);
+    draw_background();
+    if (!band) brand_block(240);   // (the whole screen: the first time, or no memory for the strip)
+    draw_center(&font_big, cx, y, status, rgb);
+    for (int i = 0; i < n; i++, ly += font_small.line + 10)   // (the address white; the others red, figures white)
+        if (lines[i] && lines[i][0]) draw_center_marked(&font_small, cx, ly, lines[i], i ? HL_RED : 0xFFFFFF);
+    if (band) band_end();
+    th_skip = 0;
+}
+#endif
 
 void draw_error(const char* what) {
     draw_background();

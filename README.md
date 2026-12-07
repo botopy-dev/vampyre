@@ -69,7 +69,25 @@ documents how the 1.22 context runtime was merged with the DarkGarlic client fea
   `/data/garlic_prof.txt`.
 - **Video** — the write-combined framebuffer is drained with an `sfence` before the flip, fixing an
   occasional trailing-edge flicker of the previous frame.
-- **27B option (new)** — the official Ternary Bonsai 2.5 27B weights, self-abliterated the same way the
+- **27B agent build (v1.3.0)** — the 27B is now an API-only model for agent clients (Hermes, the PC
+  bridge, any OpenAI-compatible tool):
+  - **Uncensored weights** converted from
+    [`AtomicChat/Ternary-Bonsai-2.5-27B-Uncensored-GGUF`](https://huggingface.co/AtomicChat/Ternary-Bonsai-2.5-27B-Uncensored-GGUF)
+    (Apache-2.0, based on `prism-ml/Ternary-Bonsai-2.5-27B`) with `pc/convert_27b.py` (63-layer core +
+    a 512 MiB extension: `--drop=14 --ext`, 3-bit KV, an 8-layer 2K sliding window). They replace the
+    self-abliterated file of v1.1–v1.2 described below. No MTP head (it no longer fits at 64K).
+  - **64K context** on a base PS4 for the standalone 27B package (`vampyre-27b`): attention kernels laid
+    out for 8 cache blocks (`kernels64.bin`, `pc/export_kernels_27b.py --blocks=8`); if 64K does not fit,
+    the engine falls back to 32K by itself. The 27B inside the dual package runs at 32K.
+  - **Status screen instead of the chat UI**: the console shows only the logo, whether the API is up, the
+    console's address and the model's figures (context, GPU memory, requests answered, tokens and speed),
+    in black and red. No on-console chat, keyboard, history, settings, voice or dictation; the API is always
+    on. That frees the screen copies (24 MiB) and most fonts (~9 MiB of system RAM) for the context.
+  - Tested on a base PS4: chat, tool calls, tool results and streaming; prompts up to 28K tokens read
+    back correctly (about 30 tokens/s to read a prompt, about 12 tokens/s to write).
+  - Known issues: prompts beyond 32K are not tested yet; one 28K prompt failed once while files were being
+    uploaded to the console over FTP at the same time (it passed when repeated).
+- **27B option (v1.1)** — the official Ternary Bonsai 2.5 27B weights, self-abliterated the same way the
   built-in 9B already ships: install the `--dual` package and it loads unrestricted — **once the weights
   are on the console** (see "A note on model weights" below; this isn't automatic for a fresh console).
   - The refusal direction was recovered without a GPU or a forward pass: by comparing, byte for byte, the
@@ -142,9 +160,10 @@ If your console already ran Garlic LLM / DarkGarlic LLM 1.22 before, the weights
 there and you don't need to do anything.
 
 If it's a completely fresh console, download the weight files from the
-[Releases page](https://github.com/botopy-dev/vampyre/releases/latest) (listed under the same release as
-the `.pkg`) and run `Install-Weights.ps1` from that download on a PC with GoldHEN FTP access to the
-console:
+[Releases page](https://github.com/botopy-dev/vampyre/releases) and run `Install-Weights.ps1` from that
+download on a PC with GoldHEN FTP access to the console. The 27B's weights (`bonsai-2.5-27b-t1.bin.*.part`)
+are in the latest release; the 9B and speech weights, which have not changed since, are in
+[v1.2.0](https://github.com/botopy-dev/vampyre/releases/tag/v1.2.0) — put all the files in one folder:
 
 ```powershell
 .\Install-Weights.ps1              # the 9B + speech weights (qwen3.5-9b-*, parakeet, nemotron, chatterbox-*)

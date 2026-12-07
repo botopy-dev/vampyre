@@ -234,9 +234,15 @@ static __attribute__((unused)) void t27_layout_first(Engine* e, int has_blk2, ui
     t27_view(e, whole);
 }
 
-// The next layout when this one does not fit: the whole model at 16K without the window, then with it; then the core
-// at 16K (as without the block), then (any) 16K for 32K and 8K for 16K. 0: none left.
+// The next layout when this one does not fit: the whole model at 32K for 64K (with the window), then at 16K without
+// the window, then with it; then the core at 16K (as without the block), then (any) 16K for 32K and 8K for 16K. 0: none
+// left.
 static __attribute__((unused)) int t27_layout_next(Engine* e) {
+    if (e->whole && e->max_seq > 4 * 8192) {
+        e->max_seq = 4 * 8192, e->win = e->win_idx;
+        t27_view(e, 1);
+        return 1;
+    }
     if (e->whole && e->max_seq > 2 * 8192) {
         e->max_seq = 2 * 8192, e->win = 0;
         t27_view(e, 1);

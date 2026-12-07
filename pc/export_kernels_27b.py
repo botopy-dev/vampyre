@@ -2,10 +2,10 @@
 the rotation and the rest of the 27B's own kernels) -> chat/assets_27b/kernels.bin. The 9B's (export_kernels_9b.py)
 and the 4B's (export_chat.py) are not touched.
 
-Run: python export_kernels_27b.py [--out=DIR] [--blocks=4]
+Run: python export_kernels_27b.py [--out=DIR] [--blocks=4|8]
 --blocks=4: the same set with the attention laid out for 4 cache blocks (32K positions; TQ_BLOCKS in q27.cl), written
 as kernels32.bin: the engine loads it instead of kernels.bin when a second block of GPU memory makes room for 32K
-(chat/engine.c load_kernels).
+(chat/engine.c load_kernels). --blocks=8: 8 blocks (64K), written as kernels64.bin, tried before kernels32.bin.
 """
 import sys
 from pathlib import Path
@@ -19,15 +19,16 @@ if __name__ == "__main__":
     export_chat.OUT = Path(out) if out else HERE.parent / "chat" / "assets_27b"
     export_chat.OUT.mkdir(parents=True, exist_ok=True)
     blocks = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--blocks=")), "2")
-    if blocks == "4":   # (kernels.bin stays as it is: made in a folder of its own, kept as kernels32.bin)
+    if blocks in ("4", "8"):   # (kernels.bin stays as it is: made in a folder of its own, kept as kernels32/64.bin)
         import tempfile
         final = export_chat.OUT
+        name = "kernels32.bin" if blocks == "4" else "kernels64.bin"
         with tempfile.TemporaryDirectory() as td:
             export_chat.OUT = Path(td)
-            export_chat.CLANG = export_chat.CLANG + ["-DTQ_BLOCKS=4"]
+            export_chat.CLANG = export_chat.CLANG + [f"-DTQ_BLOCKS={blocks}"]
             export_chat.export_kernels("q27")
-            (final / "kernels32.bin").write_bytes((Path(td) / "kernels.bin").read_bytes())
-        print(f"-> {final / 'kernels32.bin'} (4 cache blocks: 32K)")
+            (final / name).write_bytes((Path(td) / "kernels.bin").read_bytes())
+        print(f"-> {final / name} ({blocks} cache blocks: {int(blocks) * 8}K)")
     else:
         export_chat.export_kernels("q27")
     (HERE.parent / "shaders" / "q27.o").unlink(missing_ok=True)

@@ -67,10 +67,10 @@ FULL = "--full" in sys.argv
 # is the extended memory: 4736 MiB of direct memory instead of 4608, and on a PS4 Pro in Neo mode 256 MiB more
 # (chat/mem/mem_param.c).
 FLEX_MIB_9B = 448
-# The 27B mode has no dictation: its flexible memory is malloc's (~70 MiB: fonts, tokenizer, the conversation, the
-# embedding row cache) and Python's heap and stack (16 + 8 MiB; pyrun.c tries smaller heaps if they are not free). Each
-# MiB less here is one more for the model (pc/budget_27b.py); the boot log says how much is left free.
-FLEX_MIB_27B = 64
+# The 27B mode runs no Python programs and has no voice or dictation: its flexible memory is malloc's (fonts and the
+# tokenizer, ~37 MiB measured at start-up on a base PS4; then the embedding row cache, ~4.5, the conversation and the
+# API's buffers). Each MiB less here is one more for the model (pc/budget_27b.py); the boot log says how much is free.
+FLEX_MIB_27B = 48
 # The package with both: one memory split for the two programs. The system sets it from eboot.bin (the 9B's) when the
 # app starts, and a program started in another's place keeps it (measured: the 27B's own 64 MiB were ignored and it
 # had the 9B's 4654 MiB of GPU memory). With 112 MiB, measured on a base PS4: the 9B uses 4905 of 4990 MiB of GPU
@@ -82,18 +82,16 @@ FLEX_MIB = next((int(a.split("=", 1)[1]) for a in sys.argv if a.startswith("--fl
                 None if "--4b" in sys.argv else FLEX_MIB_27B if B27 else DUAL_FLEX if DUAL else FLEX_MIB_9B) or None
 # the weights of the all-in-one package (the names the .idx files give, see weights_locate)
 FULL_MODELS = (["qwen3.5-4b-q4i.bin"] if "--4b" in sys.argv else ["qwen3.5-9b-q4s.bin", "qwen3.5-9b-mtp.bin"]) +     ["parakeet-v3-q4i.bin", "nemotron-3.5-asr-q4i.bin", "chatterbox-t3.bin", "chatterbox-s3gen-mf.bin"]
-# The 27B: its weights, and the dictation's (loaded on demand while the user dictates, chat/engine_asr27.inc)
-FULL_27B = ["bonsai-2.5-27b-t1.bin", "parakeet-v3-q4i.bin", "nemotron-3.5-asr-q4i.bin"]
+# The 27B: its weights only (no dictation)
+FULL_27B = ["bonsai-2.5-27b-t1.bin"]
 if B27:
     FULL_MODELS = FULL_27B
 if DUAL:
     FULL_MODELS += [m for m in FULL_27B if m not in FULL_MODELS]
-# The 27B's own files in the package with both (assets/27b): its model's, and the dictation's index and vocabulary,
-# which asr27_load reads from the same folder
-DUAL_27B_SHARED = ["asr.idx", "asr_nm.idx", "asr_vocab.bin", "asr_nm_vocab.bin"]
-# The 27B mode's package leaves out the voice's files (they would never be read). The dictation's index and vocabulary
-# stay: the 27B loads the dictation model while the user dictates (chat/engine_asr27.inc)
-NOT_27B = ["t3*", "s3g*", "tts_tok.bin", "ru_stress.bin", "ja_kana.bin"]
+# The 27B is an agent's model: no voice and no dictation (chat/main.c voice_to_text), so its package leaves out both
+# sets of files (they would never be read): from chat/assets, and its own dictation kernels from chat/assets_27b.
+NOT_27B = ["t3*", "s3g*", "tts_tok.bin", "ru_stress.bin", "ja_kana.bin", "asr*"]
+NOT_27B_OWN = ["kernels_asr.bin"]
 CONTENT_ID = f"IV0000-{TITLE_ID}_00-PS4LOCALAICHAT{SUFFIX}"
 # BODY_NOTE: PkgTool sizes the PlayGo chunk hashes (4 bytes per 64 KiB of package) before it rounds the package body
 # (icon0.png, pic1.png, param.sfo and the PKG's own tables, about 153 KB) up to 512 KiB, and it counts the body without
@@ -285,13 +283,13 @@ def main():
     # the 9B: kernels.bin (chat_lab.cl), model.idx, mtp.idx; the 4B: model.idx (its kernels.bin is chat/assets');
     # the 27B: kernels.bin (q27.cl), model.idx
     for f in (ROOT / "chat" / ("assets_4b" if "--4b" in sys.argv else "assets_27b" if B27 else "assets_9b")).iterdir():
-        shutil.copy(f, PKGDIR / "assets" / f.name)
+        if not (B27 and f.name in NOT_27B_OWN):
+            shutil.copy(f, PKGDIR / "assets" / f.name)
     if DUAL:   # the 27B's own files, where its program looks in this package (chat/main.c DUAL_ASSETS_27B)
         (PKGDIR / "assets" / "27b").mkdir()
         for f in (ROOT / "chat" / "assets_27b").iterdir():
-            shutil.copy(f, PKGDIR / "assets" / "27b" / f.name)
-        for name in DUAL_27B_SHARED:
-            shutil.copy(ROOT / "chat" / "assets" / name, PKGDIR / "assets" / "27b" / name)
+            if f.name not in NOT_27B_OWN:
+                shutil.copy(f, PKGDIR / "assets" / "27b" / f.name)
     if FULL:
         (PKGDIR / "models").mkdir()
         for name in FULL_MODELS:   # hard links: no second copy on the disk

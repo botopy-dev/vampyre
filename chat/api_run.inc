@@ -49,10 +49,10 @@
 // read again from its first token (minutes for a long one). A few conversations at most, within a fixed quota, the
 // least recently used one leaving first; prompts shorter than api_conv_min tokens are not worth the file.
 
-#if defined(GARLIC_27B) || defined(GARLIC_4B)
+#if defined(GARLIC_4B)
 #define API_IDS 32768             // tokens a job's prompt may have: the longest context of the app
 #else
-#define API_IDS 65536             // (the 9B's context with a second block of GPU memory)
+#define API_IDS 65536             // (the 9B's and the 27B's context with a second block of GPU memory)
 #endif
 #define API_TAIL 128              // kept free for the assistant's turn after the messages (and a named tool's start)
 #define API_THINK_MIN 64          // the least reasoning worth starting; with less room the reply comes without

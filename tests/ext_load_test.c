@@ -285,9 +285,45 @@ static void plan(Engine* e) {
     }
 }
 
+// --plan64 IDX BLOCK_MIB: with kernels for 64K and a 512 MiB second block, the engine's block BLOCK_MIB (5070: the
+// 27B alone with 64 MiB of flexible memory; 5086 with 48; 5022: the package with both). Besides the weights the 64K
+// layout lays out the measured 32K figure (292.1) plus 32K more positions of the 8 layers without the window (3-bit k
+// and v: 800 bytes per position and layer, 200 MiB) and the attention's parts for 1024 blocks (12.1 more). If 64K
+// does not fit, the next layout must be the whole model at 32K with the window (not 16K).
+static void plan64(Engine* e, double block) {
+    e->blk2 = (uint8_t*)(uintptr_t)(1ull << 41), e->blk2_size = 512ull << 20;
+    e->win = e->win_idx;
+    t27_layout_first(e, 1, 65536);
+    CHECK(e->whole && e->max_seq == 65536 && e->win == e->win_idx);
+    int tries = 0, fit = 0;
+    uint32_t first_fallback = 0;
+    for (;;) {
+        double other = !e->whole ? 184.5 : e->max_seq > 32768 ? 504.3 : e->max_seq > 16384 ? 292.1 :
+                       e->win ? 186.0 : 273.1;
+        e->mem = (uint8_t*)(uintptr_t)(1ull << 40), e->next = 0, e->blk2_next = 0;
+        e->mem_size = (uint64_t)((block - other) * 1048576.0);
+        tries++;
+        if (engine_place(e) == 0) {
+            fit = 1;
+            break;
+        }
+        if (!t27_layout_next(e)) break;
+        if (tries == 1) first_fallback = e->max_seq;
+    }
+    printf("64K kernels, engine's block %.0f MiB + 512: %s at %u positions%s after %d tries; first block %.1f MiB "
+           "left, second %.1f\n", block, !fit ? "NOTHING FITS" : e->whole ? "the whole model" : "the core",
+           e->max_seq, e->win ? " with the window" : "", tries, fit ? (e->mem_size - e->next) / 1048576.0 : 0.0,
+           fit && e->whole ? (e->blk2_size - e->blk2_next) / 1048576.0 : 0.0);
+    CHECK(fit);
+    if (tries > 1) CHECK(first_fallback == 32768);
+}
+
 int main(int argc, char** argv) {
     static Engine e;
-    if (argc == 3 && !strcmp(argv[1], "--plan")) {
+    if (argc == 4 && !strcmp(argv[1], "--plan64")) {
+        CHECK(read_idx(&e, argv[2]) == 0 && e.ext_recs);
+        if (!fails) plan64(&e, atof(argv[3]));
+    } else if (argc == 3 && !strcmp(argv[1], "--plan")) {
         CHECK(read_idx(&e, argv[2]) == 0 && e.ext_recs);
         if (!fails) plan(&e);
     } else if (argc == 4) {

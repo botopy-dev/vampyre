@@ -145,23 +145,38 @@ static int video_init(void) {
     if (video < 0) return -1;
     sceKernelCreateEqueue(&flip_queue, "garlic flip");
     sceVideoOutAddFlipEvent(flip_queue, video, 0);
-    size_t size = (2ull * SCREEN_W * SCREEN_H * 4 + 0x1FFFFF) & ~0x1FFFFFull;
+#ifdef GARLIC_HEADLESS
+    // (the 27B's status screen: one frame buffer, drawn into directly, now and then; 8 MiB instead of 16 and no
+    // screen copies, for the model's context)
+    const int n_fb = 1;
+#else
+    const int n_fb = 2;
+#endif
+    size_t size = ((size_t)n_fb * SCREEN_W * SCREEN_H * 4 + 0x1FFFFF) & ~0x1FFFFFull;
     off_t off;
     void* mem = NULL;
     if (sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), size, 0x200000, 3, &off)) return -2;
     if (sceKernelMapDirectMemory(&mem, size, 0x33, 0, off, 0x200000)) return -3;
     fb[0] = mem;
-    fb[1] = (uint32_t*)mem + SCREEN_W * SCREEN_H;
+    fb[1] = n_fb > 1 ? (uint32_t*)mem + SCREEN_W * SCREEN_H : NULL;
     OrbisVideoOutBufferAttribute attr;
     sceVideoOutSetBufferAttribute(&attr, 0x80000000, 1, 0, SCREEN_W, SCREEN_H, SCREEN_W);
-    if (sceVideoOutRegisterBuffers(video, 0, (void**)fb, 2, &attr)) return -4;
+    if (sceVideoOutRegisterBuffers(video, 0, (void**)fb, n_fb, &attr)) return -4;
     sceVideoOutSetFlipRate(video, 0);
+#ifdef GARLIC_HEADLESS
+    back = fb[0];
+    return 0;
+#endif
     back = ui_screen_buf();   // drawn in cached memory, then copied to the write-combined frame buffer
     return back ? 0 : -5;
 }
 
 static void present(void) {
+#ifdef GARLIC_HEADLESS
+    cur = 0;   // (drawn in place: the one buffer is the frame)
+#else
     memcpy(fb[cur], back, SCREEN_W * SCREEN_H * 4);
+#endif
     // fb[] is write-combined (type 3): the CPU's stores can still sit in the WC buffers, unordered, when the memcpy
     // returns. Without draining them first the video-out hardware can start scanning out a flip before some of the
     // frame's own bytes have actually reached memory, seen as a brief flicker of whatever was there before (often
@@ -176,7 +191,9 @@ static void present(void) {
         int count;
         if (sceKernelWaitEqueue(flip_queue, &ev, 1, &count, 0)) break;
     }
+#ifndef GARLIC_HEADLESS
     cur ^= 1;
+#endif
     frame++;
 }
 
@@ -571,6 +588,10 @@ static void* ts_main(void* arg) {
 // Made once at start-up, on a stack of the program's own: a reply needs no system RAM to have it (the 27B leaves
 // none, and the main loop then had to draw and wait for the screen: "Pensar" at 8.5 tokens/s instead of ~12).
 static void ts_init(void) {
+#ifdef GARLIC_HEADLESS
+    say("chat screen thread: none (the status screen)");
+    return;
+#endif
     scePthreadMutexInit(&ts_mu, NULL, "garlic_think_screen");
     scePthreadMutexInit(&ts_msg_mu, NULL, "garlic_think_msgs");
     OrbisPthreadAttr attr;
@@ -1204,10 +1225,10 @@ static void start_turn(const char* user_text) {
 // Variant v > 0 (/data/garlic_kvtest.txt = 2..9: that many variants of each case) changes the facts' values, the
 // filler and, odd v, the language (English), so that one lucky or unlucky first token does not decide; v = 0 is the
 // original test. The facts asked for go to the log ("kv test facts: ...") for the report to check.
-#if defined(GARLIC_27B) || defined(GARLIC_4B)
+#if defined(GARLIC_4B)
 #define KV_IDS 32768
 #else
-#define KV_IDS 65536   // (the 9B with a second block of memory: 64K)
+#define KV_IDS 65536   // (the 9B and the 27B with a second block of memory: 64K)
 #endif
 static void kv_case(int three, int v) {
     static uint32_t ids[KV_IDS];
@@ -1864,14 +1885,12 @@ static int voice_record(uint32_t button, DrawUnder under, char* text, int max) {
 
 static int voice_to_text(uint32_t button, DrawUnder under, char* text, int max) {
 #ifdef GARLIC_27B
+    // The 27B is an agent's model: no dictation. Its load would borrow the model's memory and the API's state copy,
+    // and its files are not in the 27B's assets (build_chat.py).
+    (void)button, (void)under, (void)max;
     text[0] = 0;
-    if (a27_begin()) {
-        toast(S_ASR_OFF);
-        return 0;
-    }
-    int r = voice_record(button, under, text, max);
-    a27_end();
-    return r;
+    toast(S_ASR_OFF);
+    return 0;
 #else
     return voice_record(button, under, text, max);
 #endif
@@ -2498,6 +2517,9 @@ static void api_config(void) {
     char* f = (char*)read_all(API_FILE, &sz);
     int on = !f || !sz || f[0] != '0';
     free(f);
+#ifdef GARLIC_HEADLESS
+    on = 1;   // (the API is all the 27B is for)
+#endif
     if (!unlink(DUAL_API_FILE)) {   // (the package with both models: it was on when the app switched models)
         say("API: it was on when the app switched models");
         on = 1;
@@ -2529,10 +2551,21 @@ static int api_in_tool;        // 1: it is a tool's result, not the user's promp
 static int api_step_n;
 static double api_step_t;
 
+#ifdef GARLIC_HEADLESS
+static void status_screen(void);
+static int hl_served;   // requests answered since the start
+static int hl_last_tokens;     // the last one's context (prompt and reply) and its speed
+static double hl_last_speed;
+#endif
+
 static void api_chat_begin(void) {
     // Prompts and responses go in chat; tool results and API status go in Activity.
     api_live_msg = NULL;
     api_busy = 1;
+#ifdef GARLIC_HEADLESS
+    status_screen();   // (no conversation on the console: nothing of the request is kept)
+    return;
+#endif
     activity_add(api_in_tool ? "Reviewing a PC tool result" : "Reading the prompt");
     if (api_in_text[0] && !api_in_tool) {
         int forwarded = forwarded_prompt[0] && !strcmp(forwarded_prompt, api_in_text);
@@ -2549,6 +2582,12 @@ static void api_chat_begin(void) {
 
 // The prompt is read and the reply begins: the chat screen's own thread draws meanwhile, as for a reply of the chat.
 static void api_chat_reply(void) {
+#ifdef GARLIC_HEADLESS
+    generating = 1;
+    view.tok_per_s = 0;
+    api_step_n = 0, api_step_t = now();
+    return;
+#endif
     ts_stop();   // activity_add changes the shared activity text while the drawing thread is stopped
     api_live_msg = msg_new(MSG_AI);
     activity_add("Writing a response");
@@ -2569,7 +2608,11 @@ static int api_chat_step(int produced) {
     int k = produced - api_step_n;
     if (k > 0 && dt > 0) view.tok_per_s = view.tok_per_s ? view.tok_per_s * 0.9 + 0.1 * k / dt : k / dt;
     api_step_n = produced, api_step_t = t;
+#ifdef GARLIC_HEADLESS
+    status_screen();
+#else
     show_chat();
+#endif
     uint32_t buttons = read_buttons();
     activity_chord(buttons);
     return (buttons & ORBIS_PAD_BUTTON_CIRCLE) != 0;
@@ -2580,6 +2623,20 @@ static void api_chat_end(void) {
     ts_stop();
     generating = 0;
     api_busy = 0;
+#ifdef GARLIC_HEADLESS
+    hl_served++;
+    if (pos) hl_last_tokens = pos, hl_last_speed = view.tok_per_s;
+    status_screen();
+#ifdef GARLIC_SPEC
+    if (spec_active(&eng)) {
+        char sl[300];
+        spec_stats(&eng, sl, sizeof(sl));
+        say("%s", sl);
+        spec_stats_reset();
+    }
+#endif
+    return;
+#endif
     if (api_live_msg && api_live_msg == &msgs[n_msgs - 1] && !api_live_msg->len) {
         free(api_live_msg->text);
         n_msgs--;
@@ -2596,6 +2653,49 @@ static void api_chat_end(void) {
     }
 #endif
 }
+
+#ifdef GARLIC_HEADLESS
+// The 27B's only screen: the logo, whether the API is listening, where, and the model's figures. Drawn when what it
+// says changes (the figures of a reply at most once a second): straight into the frame buffer, which the CPU writes
+// but should not read often (write-combined).
+static void status_screen(void) {
+    static char last[640];
+    static double last_t;
+    char key[640], l[4][200];
+    const char* status;
+    uint32_t rgb;
+    const char* a = api_address();
+    // the status red, green while it answers; the address white; the rest red with its figures (\x01..\x02) white
+    if (!api_enabled()) status = "API Off", rgb = 0xFF3344;
+    else if (api_busy) status = "API Connected  ·  Working", rgb = 0x3DDC97;
+    else status = "API Connected", rgb = 0xFF3344;
+    if (!api_enabled()) snprintf(l[0], sizeof(l[0]), "The API could not start: check the console's network");
+    else if (a[0] == ':') snprintf(l[0], sizeof(l[0]), "IP address not known yet  ·  port %s", a + 1);
+    else snprintf(l[0], sizeof(l[0]), "http://%s", a);   // (the web chat; the API under /v1)
+    char k[8];
+    snprintf(l[1], sizeof(l[1]), "%s  ·  \x01%uK\x02 context  ·  API key \x01%s\x02", MODEL_SHOWN, eng.max_seq / 1024,
+             api_key(k, sizeof(k)) ? "on" : "off");
+    snprintf(l[2], sizeof(l[2]), "GPU memory \x01%u\x02 of \x01%u\x02 MiB  ·  \x01%d\x02 request%s answered",
+             (unsigned)(eng.next >> 20), (unsigned)(eng.mem_size >> 20), hl_served, hl_served == 1 ? "" : "s");
+    if (api_busy)
+        snprintf(l[3], sizeof(l[3]), "Context \x01%d\x02 tokens  ·  \x01%.1f\x02 tokens/s", pos, view.tok_per_s);
+    else if (hl_served)
+        snprintf(l[3], sizeof(l[3]), "Last request \x01%d\x02 tokens  ·  \x01%.1f\x02 tokens/s", hl_last_tokens,
+                 hl_last_speed);
+    else l[3][0] = 0;
+    snprintf(key, sizeof(key), "%s|%s|%s|%s|%s", status, l[0], l[1], l[2], api_busy ? "" : l[3]);
+    int same = !strcmp(key, last);
+    double t = now();
+    if (same && (!api_busy || t - last_t < 1.0)) return;   // (while it answers, the figures at most once a second)
+    snprintf(last, sizeof(last), "%s", key);
+    last_t = t;
+    const char* lines[4] = {l[0], l[1], l[2], l[3]};
+    static int drawn;   // (the logo is drawn once; then only the text under it)
+    draw_status(status, rgb, lines, 4, drawn);
+    drawn = 1;
+    present();
+}
+#endif
 
 #include "api_run.inc"   // the OpenAI-compatible API's jobs on the model (api.c serves the requests)
 
@@ -3085,15 +3185,12 @@ int main(void) {
     // it the engine leaves the block unused and loads the model as before, which needs the lean build's 34 MiB.
     // In the package with both models the lean mode stays: the 9B's program, which the system starts, sets the memory
     // for both (a program started in another's place keeps its memory: measured), and the 27B needs those 34 MiB there.
-    if (dual && ui_lean)
-        say("second block: the lean mode stays (the package with both models, its memory split is the 9B's program's)");
-    else if (ui_lean && eng_ext_size >= (320ull << 20)) {
-        if (engine_ext_ready(dual ? DUAL_ASSETS_27B : ASSETS)) {
-            ui_lean = eng_lean = 0;
-            say("second block: the normal mode (screen copies 32 MiB, the system's dialogs 32, kernel arguments 4)");
-        } else
-            say("second block: the weights file has no extension, the engine will not use the block: the lean mode stays");
-    }
+    // The normal mode's own budget (pc/budget_27b.py's NORMAL_UI) was never measured on real hardware the way the
+    // lean numbers were (its R1 figure is) -- live testing found it corrupts generation from the first token (a
+    // silent GPU memory overrun, 29 MiB of headroom left after the whole-model load). Disabled until that budget is
+    // re-derived and verified live: the lean mode stays unconditionally, dual or standalone.
+    if (ui_lean)
+        say("second block: the lean mode stays%s", dual ? " (the package with both models, its memory split is the 9B's program's)" : " (the normal mode is disabled: see the comment above)");
 #endif
     sceSysmoduleLoadModule(ORBIS_SYSMODULE_IME_DIALOG);
     sceCommonDialogInitialize();
@@ -3141,6 +3238,13 @@ int main(void) {
         free(fl);
         if (ids_on) say("ids: each reply's token ids go to /data/garlic_ids.bin (test aid)");
     }
+#endif
+#ifdef GARLIC_HEADLESS
+    if (1) {   // (no screen copies: the 16 MiB left to the system's dialogs as in the lean build; the rest to the model)
+        eng_margin_mb = 16;
+        say("status screen only: one frame buffer of 8 MiB, no screen copies, %d MiB left to the system's dialogs",
+            eng_margin_mb);
+    } else
 #endif
     if (ui_lean) {   // (the 27B's lean build: 16 MiB for the system's dialogs instead of 32; build_chat.py --lean)
         eng_margin_mb = 32 - ui_screen_pool_mb();
@@ -3245,6 +3349,24 @@ int main(void) {
         eng.snap_floor ? ", in the context's last 8K" : "");
     schedule_load();
 
+#ifdef GARLIC_HEADLESS
+    // The 27B: the API's requests only; the screen says where it listens (status_screen)
+    say("status screen: the API only");
+    for (;;) {
+        api_console_busy(0);
+#ifndef GARLIC_4B
+        if (dual && api_switch_wanted()) dual_switch_api();
+#endif
+        ApiJob* job = api_take();
+        if (job) {
+            api_job(job);
+            api_done(job);
+            continue;
+        }
+        status_screen();
+        sceKernelUsleep(20000);
+    }
+#endif
     uint32_t prev = 0;
     int scroll_held = 0;
     double idle_frame_next = 0;
