@@ -70,7 +70,8 @@ documents how the 1.22 context runtime was merged with the DarkGarlic client fea
 - **Video** — the write-combined framebuffer is drained with an `sfence` before the flip, fixing an
   occasional trailing-edge flicker of the previous frame.
 - **27B option (new)** — the official Ternary Bonsai 2.5 27B weights, self-abliterated the same way the
-  built-in 9B already ships: install the `--dual` package and it loads unrestricted, no setup needed.
+  built-in 9B already ships: install the `--dual` package and it loads unrestricted — **once the weights
+  are on the console** (see "A note on model weights" below; this isn't automatic for a fresh console).
   - The refusal direction was recovered without a GPU or a forward pass: by comparing, byte for byte, the
     public weight files of [`Qwen/Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B) (the 27B's base
     model) against [`huihui-ai/Huihui-Qwen3.8-27B-abliterated`](https://huggingface.co/huihui-ai/Huihui-Qwen3.8-27B-abliterated)
@@ -124,8 +125,28 @@ Full upstream history (Garlic LLM 1.0 → DarkGarlic 1.22) is preserved in this 
    [Releases page](https://github.com/botopy-dev/vampyre/releases/latest) — pick the package matching
    your PS4's available memory (see the release notes).
 2. **Install the PKG** on your PS4 using GoldHEN's package installer, the same way you would install any
-   other homebrew package.
-3. Launch **vampyre** from your PS4's home screen like any other app.
+   other homebrew package. If you have an older Garlic LLM, DarkGarlic LLM or vampyre package already
+   installed, uninstall it first — vampyre reuses that package's title ID so it can update it in place,
+   and an installer can otherwise refuse to reinstall over an equal-or-newer version.
+3. **Place the model weights** — see "A note on model weights" below. This is the step a fresh console
+   (one that never had Garlic LLM / DarkGarlic LLM installed before) is missing by default.
+4. Launch **vampyre** from your PS4's home screen like any other app.
+
+### A note on model weights
+
+To keep the installable package small, it ships the app, kernels and model index only — **not** the
+multi-gigabyte model weight files themselves. The app expects those already on the console, at a fixed
+path recorded in the package's `model.idx`:
+
+- 9B: whatever `pc/convert_9b_q4s.py` wrote out (inherited from a Garlic LLM / DarkGarlic LLM install).
+- 27B: `/data/bonsai-2.5-27b-t1.bin` (see the "27B option" changelog entry above for how it's built, via
+  `pc/convert_27b.py`).
+
+If your console already ran Garlic LLM / DarkGarlic LLM 1.22 before, the weights are very likely already
+there and you don't need to do anything. If it's a completely fresh console, you'll need to put the
+weights file at that path yourself (over FTP with GoldHEN, for example) before the model will load — an
+all-in-one package that embeds the weights (`build_chat.py --full`) exists in this source but isn't
+published as a release yet, since the resulting file is larger than GitHub's release-asset size limit.
 
 ### Optional: setting up the PC bridge
 

@@ -50,10 +50,10 @@ if "--4b" in sys.argv:
     TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre 4B", "1.17", "PSAI00002", "02"
     REMOTE = "/data/pkg/vampyre-4b.pkg"
 elif B27:
-    TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre 27B", "1.22", "PSAI00027", "27"
+    TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre 27B", "1.23", "PSAI00027", "27"
     REMOTE = "/data/pkg/vampyre-27b.pkg"
 else:
-    TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre", "1.22", "PSAI00001", "01"
+    TITLE, VERSION, TITLE_ID, SUFFIX = "vampyre", "1.23", "PSAI00001", "01"
     REMOTE = "/data/pkg/vampyre.pkg"
 if "--test" in sys.argv:
     TITLE, TITLE_ID, SUFFIX = TITLE + " test", "PSAI00009", "09"
