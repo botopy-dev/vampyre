@@ -81,10 +81,10 @@ static char model_folder[MODEL_NAME_MAX];
 #define DUAL_SWITCH_SECS (DUAL_SELF == 27 ? 95 : 65)
 #ifdef GARLIC_27B
 #define DUAL_SELF 27
-#define DUAL_SELF_NAME DUAL_NAME_27B
+#define DUAL_SELF_NAME DUAL_NAME_27B " (abliterated)"
 #else
 #define DUAL_SELF 9
-#define DUAL_SELF_NAME DUAL_NAME_9B
+#define DUAL_SELF_NAME DUAL_NAME_9B " (abliterated)"
 #endif
 static int dual;              // 1: this program came in the package with both models
 static void dual_menu(void);  // (Settings: the model row)
@@ -2984,7 +2984,10 @@ static void dual_switch(int to) {
 }
 
 static void dual_menu(void) {   // Settings: the model row
-    const char* items[2] = {DUAL_NAME_9B, DUAL_NAME_27B};
+    static char n9[32], n27[48];
+    snprintf(n9, sizeof n9, "%s (abliterated)", DUAL_NAME_9B);
+    snprintf(n27, sizeof n27, "%s (abliterated)", DUAL_NAME_27B);
+    const char* items[2] = {n9, n27};
     int cur = DUAL_SELF == 27;
     int k = page_menu(tr(S_DUAL_ROW), items, 2, cur, cur);
     if (k < 0 || k == cur) return;
@@ -3005,7 +3008,10 @@ static void dual_switch_api(void) {   // (the main loop: an API request asked fo
 #ifndef GARLIC_27B
 // The first start of the package with both models: which one. The 9B goes on here; the 27B's program starts instead.
 static void dual_first(void) {
-    const char* names[2] = {DUAL_NAME_9B, DUAL_NAME_27B};
+    static char n9[32], n27[48];
+    snprintf(n9, sizeof n9, "%s (abliterated)", DUAL_NAME_9B);
+    snprintf(n27, sizeof n27, "%s (abliterated)", DUAL_NAME_27B);
+    const char* names[2] = {n9, n27};
     const char* notes[2] = {tr(S_DUAL_FAST), tr(S_DUAL_SMART)};
     int sel = 0;
     uint32_t prev = read_buttons();   // (a button still down from the home screen is not a choice)
