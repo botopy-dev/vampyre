@@ -136,17 +136,29 @@ Full upstream history (Garlic LLM 1.0 → DarkGarlic 1.22) is preserved in this 
 
 To keep the installable package small, it ships the app, kernels and model index only — **not** the
 multi-gigabyte model weight files themselves. The app expects those already on the console, at a fixed
-path recorded in the package's `model.idx`:
-
-- 9B: whatever `pc/convert_9b_q4s.py` wrote out (inherited from a Garlic LLM / DarkGarlic LLM install).
-- 27B: `/data/bonsai-2.5-27b-t1.bin` (see the "27B option" changelog entry above for how it's built, via
-  `pc/convert_27b.py`).
+path recorded in the package's `model.idx`.
 
 If your console already ran Garlic LLM / DarkGarlic LLM 1.22 before, the weights are very likely already
-there and you don't need to do anything. If it's a completely fresh console, you'll need to put the
-weights file at that path yourself (over FTP with GoldHEN, for example) before the model will load — an
-all-in-one package that embeds the weights (`build_chat.py --full`) exists in this source but isn't
-published as a release yet, since the resulting file is larger than GitHub's release-asset size limit.
+there and you don't need to do anything.
+
+If it's a completely fresh console, download the weight files from the
+[Releases page](https://github.com/botopy-dev/vampyre/releases/latest) (listed under the same release as
+the `.pkg`) and run `Install-Weights.ps1` from that download on a PC with GoldHEN FTP access to the
+console:
+
+```powershell
+.\Install-Weights.ps1              # the 9B + speech weights (qwen3.5-9b-*, parakeet, nemotron, chatterbox-*)
+.\Install-Weights.ps1 -Only 27b     # just the 27B weight (bonsai-2.5-27b-t1.bin)
+.\Install-Weights.ps1 -Only all     # everything
+```
+
+Some of these files are bigger than GitHub's 2 GiB-per-asset release limit, so they ship split into
+numbered `.NNN.part` chunks; the script reassembles them, checks the result against `checksums.sha256`,
+and uploads each one to its correct `/data/` path over FTP automatically. We couldn't embed the weights
+directly inside the `.pkg` itself (`build_chat.py --full`) — that build hits a confirmed upstream bug in
+the OpenOrbis toolchain's `PkgTool.Core` ([LibOrbisPkg#56](https://github.com/maxton/LibOrbisPkg/issues/56),
+[#64](https://github.com/maxton/LibOrbisPkg/issues/64)) that crashes packaging anything with several
+gigabytes of embedded content — hence separate weight assets instead.
 
 ### Optional: setting up the PC bridge
 
